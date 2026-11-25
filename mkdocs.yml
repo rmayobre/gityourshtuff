@@ -16,6 +16,7 @@ nav:
   - Shell configuration: shell-config.md
   - Whitelisting files: whitelisting.md
   - Updating: updating.md
+  - Plugins: plugins.md
   - Backup and restore: backup-restore.md
   - Troubleshooting: troubleshooting.md
   - Uninstalling: uninstall.md
