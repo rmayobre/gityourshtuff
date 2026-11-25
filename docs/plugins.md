@@ -14,7 +14,9 @@ hook runs as its own process, in the plugin's folder, with standard input closed
 | `installed` | Gate for every other hook. Exit 0 if installed, non-zero if not. Silent and fast. | Yes |
 | `init` | `dot-init`, when `installed` fails. Afterwards `installed` must succeed. | Yes |
 | `update` | `dot-update`, when `installed` succeeds. | No |
-| `backup`, `restore`, `check`, `uninstall` | Reserved for later; documented in the template but not run yet. | No |
+| `backup` | `dot-backup`, when `installed` succeeds. Stores the plugin's data in the snapshot. | No |
+| `restore` | `dot-restore`, for installed plugins that stored data in the chosen snapshot. | No |
+| `check`, `uninstall` | Reserved for later; documented in the template but not run yet. | No |
 
 Add `.linux` or `.macos` to a hook's name (`init.linux`) to use it only on that system.
 It takes precedence over the plain hook.
@@ -45,7 +47,8 @@ ends with `exit 1` until you replace it with a real check.
 
 ## Environment
 
-Every hook receives:
+Every hook receives the variables below. `backup` also gets `DOT_BACKUP_DEST` and `restore` gets
+`DOT_BACKUP_SRC` (see [Backup and restore](#backup-and-restore)).
 
 | Variable | Meaning |
 |----------|---------|
@@ -81,6 +84,25 @@ A plugin that exits non-zero, crashes, hangs or is missing a script is reported,
 carries on with the other plugins and its own work. Output is shown only for failures. Pass
 `--strict` to `dot-init` or `dot-update` to exit 1 when a plugin failed, or `--no-plugins` to
 skip plugins entirely. Retry one with `dot-plugin run init NAME`.
+
+## Backup and restore
+
+Your dotfiles, including each plugin's folder, are already in a `dot-backup` snapshot. A
+`backup` hook adds what lives elsewhere or is generated: editor settings outside the whitelist,
+the output of `code --list-extensions`, a pinned SDK version.
+
+- `dot-backup` runs `backup` for enabled, installed plugins. The hook writes into
+  `$DOT_BACKUP_DEST`, which ends up as `.plugin-data/NAME/` in the snapshot. Plugins that store
+  nothing leave no folder, and `MANIFEST.txt` gets a `plugins:` line naming the others.
+- **Secrets are never kept.** Afterwards the stored data is scanned (key and credential file
+  names, private key blocks, common token formats). On a match the plugin's data is deleted and
+  the plugin is reported as failed.
+- `dot-restore` restores your files first, then runs `restore` for each plugin that has data in
+  that snapshot and is installed now. Read your data from `$DOT_BACKUP_SRC`. On a new machine,
+  install plugins with `dot-init` first, then run `dot-restore`; it restores plugin data even
+  when your files already match the backup.
+- The "pre-restore" safety snapshot includes plugin data too, so a restore can be undone.
+- Both commands accept `--no-plugins` and `--strict`, and a failing plugin never stops them.
 
 ## Per-machine differences
 

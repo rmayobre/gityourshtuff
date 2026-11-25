@@ -8,6 +8,7 @@ live in `~/.local/bin`, so they're on your `PATH` once a new shell has loaded `e
 ```bash
 dot-backup                        # snapshot to ~/.dotfiles-backup/<timestamp>/
 dot-backup --name before-upgrade  # add a label to the folder name
+dot-backup --no-plugins           # skip plugins' own data
 ```
 
 A backup contains:
@@ -15,6 +16,10 @@ A backup contains:
 - every tracked file, as it is on disk right now, so uncommitted edits are included
 - new files that your whitelist `.gitignore` allows but you haven't committed yet
 - a `MANIFEST.txt` with the date, host, branch, commit and whether you had uncommitted changes
+
+- data stored by [plugins](plugins.md) that have a `backup` hook, under `.plugin-data/NAME/` (and a
+  `plugins:` line in the manifest). It is scanned for secrets first; anything that looks like one
+  is dropped and reported
 
 A backup does not contain files the whitelist ignores (`~/.ssh`, `~/Documents`, other tools'
 config) or files you deleted. Submodules, such as shtuff, aren't copied. The manifest records the
@@ -36,6 +41,13 @@ A backup can be named by its folder name in `~/.dotfiles-backup` or by a path.
 
 `dot-restore` first shows each file that would change, marked `changed` or `new`. Files that
 already match the backup are skipped, and files that aren't in the backup are left alone.
+
+### Plugin data
+
+If the backup holds plugin data, `dot-restore` runs each installed plugin's `restore` hook after
+your files are back, and says which plugins it will hand data to. Plugins that aren't installed
+are skipped; install them (`dot-init`) and run `dot-restore` again. `--no-plugins` skips this and
+`--strict` makes a plugin failure exit 1.
 
 ### Restoring can be undone
 
