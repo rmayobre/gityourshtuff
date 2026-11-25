@@ -1,8 +1,8 @@
 # Plugins
 
-Plugins install and maintain things a dotfiles repo can't hold itself: SDKs, editors, CLI tools.
-`dot-init` installs the ones that aren't installed yet, and `dot-update` keeps the installed ones
-up to date.
+Plugins install and maintain things a dotfiles repo can't hold itself: SDKs, editors, drivers,
+CLI tools. `dot-init` offers to install the ones that aren't installed yet, and `dot-update` keeps
+the installed ones up to date.
 
 ## How a plugin looks
 
@@ -18,6 +18,14 @@ hook runs as its own process, in the plugin's folder, with standard input closed
 
 Add `.linux` or `.macos` to a hook's name (`init.linux`) to use it only on that system.
 It takes precedence over the plain hook.
+
+Two optional extras sit next to the hooks:
+
+- `needs-sudo`: an empty file. The plugin installs system packages, so the runner asks for your
+  sudo password in the terminal before its hook starts (a prompt inside a hook would hang
+  behind the spinner). Inside the hook, use `sudo -n`, which fails at once instead of waiting.
+- `env.sh`: sourced by your login shells, for things like a `PATH` entry. It runs in every shell,
+  bash and zsh, so keep it POSIX, fast, silent and guarded on the software existing.
 
 ## Creating one
 
@@ -48,8 +56,24 @@ Every hook receives:
 | `DOT_ROOT` | The dotfiles worktree, normally `$HOME` |
 | `DOT_COMMON` | Path to `common.sh`; `source` it to get shtuff's `info`, `warn`, `install`, ... |
 
-Hooks are stopped after `DOT_PLUGIN_TIMEOUT` seconds (default 600; `0` disables; needs `timeout`
-or `gtimeout`).
+Hooks have no time limit, so a long install is fine.
+
+## Installing on `dot-init`
+
+`dot-init` lists the enabled plugins that aren't installed yet and asks whether to install them.
+Answer no to carry on with the rest of init, and install later with `dot-plugin run init`.
+`--yes` skips the question; `--no-plugins` skips plugins entirely. Without a terminal (a script,
+CI) it only installs when you pass `--yes`.
+
+## Example plugins
+
+Three ship with the template, disabled. Read them before enabling; they are meant to be edited.
+
+| Plugin | Does | Notes |
+|--------|------|-------|
+| `flutter` | Clones the Flutter SDK (with Dart) into `~/.local/share/flutter`; `env.sh` adds it to `PATH` | `FLUTTER_VERSION` pins a tag (default `stable`); run `flutter doctor` for platform needs |
+| `docker` | Linux: Docker Engine via get.docker.com, enables the service and adds you to the `docker` group. macOS: Docker Desktop via Homebrew | Needs sudo; log out and in for the group |
+| `nvidia-drivers` | Linux: the proprietary driver on Ubuntu, Debian or Arch. Skipped on machines without an NVIDIA GPU and on macOS | Needs sudo; reboot afterwards; can break a display, so try it where you can use a console |
 
 ## Failures don't stop commands
 
