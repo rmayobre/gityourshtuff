@@ -16,7 +16,8 @@ hook runs as its own process, in the plugin's folder, with standard input closed
 | `update` | `dot-update`, when `installed` succeeds. | No |
 | `backup` | `dot-backup`, when `installed` succeeds. Stores the plugin's data in the snapshot. | No |
 | `restore` | `dot-restore`, for installed plugins that stored data in the chosen snapshot. | No |
-| `check`, `uninstall` | Reserved for later; documented in the template but not run yet. | No |
+| `check` | `dot-doctor`, when `installed` succeeds. A health check: exit 0 if it works, non-zero with an explanation if not. | No |
+| `uninstall` | `dot-uninstall --remove-plugins`, when `installed` succeeds. Removes what `init` installed. | No |
 
 Add `.linux` or `.macos` to a hook's name (`init.linux`) to use it only on that system.
 It takes precedence over the plain hook.
@@ -74,9 +75,9 @@ Three ship with the template, disabled. Read them before enabling; they are mean
 
 | Plugin | Does | Notes |
 |--------|------|-------|
-| `flutter` | Clones the Flutter SDK (with Dart) into `~/.local/share/flutter`; `env.sh` adds it to `PATH` | `FLUTTER_VERSION` pins a tag (default `stable`); run `flutter doctor` for platform needs |
-| `docker` | Linux: Docker Engine via get.docker.com, enables the service and adds you to the `docker` group. macOS: Docker Desktop via Homebrew | Needs sudo; log out and in for the group |
-| `nvidia-drivers` | Linux: the proprietary driver on Ubuntu, Debian or Arch. Skipped on machines without an NVIDIA GPU and on macOS | Needs sudo; reboot afterwards; can break a display, so try it where you can use a console |
+| `flutter` | Clones the Flutter SDK (with Dart) into `~/.local/share/flutter`; `env.sh` adds it to `PATH`; `check` verifies the launcher and `PATH`; `uninstall` deletes the checkout | `FLUTTER_VERSION` pins a tag (default `stable`); run `flutter doctor` for platform needs |
+| `docker` | Linux: Docker Engine via get.docker.com, enables the service and adds you to the `docker` group. macOS: Docker Desktop via Homebrew | Needs sudo; log out and in for the group; `check` asks the daemon; `uninstall` removes the packages but keeps images and volumes |
+| `nvidia-drivers` | Linux: the proprietary driver on Ubuntu, Debian or Arch. Skipped on machines without an NVIDIA GPU and on macOS | Needs sudo; reboot afterwards (`dot-doctor` warns until the driver is loaded); can break a display, so try it where you can use a console; no `uninstall` |
 
 ## Failures don't stop commands
 
@@ -103,6 +104,26 @@ the output of `code --list-extensions`, a pinned SDK version.
   when your files already match the backup.
 - The "pre-restore" safety snapshot includes plugin data too, so a restore can be undone.
 - Both commands accept `--no-plugins` and `--strict`, and a failing plugin never stops them.
+
+## Health checks
+
+`installed` says a plugin is there; `check` says it works. `dot-doctor` runs `check` for each
+enabled, installed plugin and shows what it printed: the first line as the result and any further
+lines indented below. Exit 0 is healthy (print a version, say) and non-zero is unhealthy (print
+what is wrong and how to fix it). A plugin problem is a warning and never makes `dot-doctor` itself
+fail. A plugin that is enabled but not installed is reported too, with the command to install it.
+`dot-doctor --no-plugins` skips all of this. Without a `check` hook a plugin just shows as
+installed. Keep `check` read-only and quick: no downloads, no sudo.
+
+## Uninstalling
+
+`dot-uninstall --remove-plugins` runs each installed plugin's `uninstall` hook, last enabled
+first, before any files are deleted, so the plugin's folder is still there to run. It removes the
+software, so it is opt-in: without the flag, `dot-uninstall` says which plugins' software it is
+leaving and carries on. Plugin data is added to the "pre-uninstall" backup first. Afterwards
+`installed` must report the plugin gone, or it is reported as failed. A plugin without an
+`uninstall` hook is left in place (`nvidia-drivers` has none on purpose: removing a graphics
+driver can leave you without a display).
 
 ## Per-machine differences
 
