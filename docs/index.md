@@ -12,6 +12,7 @@ worktree of a bare repository, and a whitelist `.gitignore` tracks only the file
 - [Shell configuration](shell-config.md): aliases, functions and variables
 - [Whitelisting files](whitelisting.md): track new files and directories with `dot-add`
 - [Updating](updating.md): pull changes and update submodules with `dot-update`
+- [Plugins](plugins.md): install SDKs and tools from `dot-init` and keep them updated from `dot-update`
 - [Backup and restore](backup-restore.md): snapshot your dotfiles and put them back with `dot-backup` and `dot-restore`
 - [Troubleshooting](troubleshooting.md): check your setup with `dot-doctor`
 - [Uninstalling](uninstall.md): reverse the install with `dot-uninstall`

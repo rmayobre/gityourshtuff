@@ -19,6 +19,8 @@ dot-update --latest --commit   # ...and commit the bump
 4. With `--latest`, fetches tags in each submodule and checks out the newest stable release
    tag (`vX.Y.Z`; betas and release candidates are ignored). The change is staged.
 5. With `--commit` as well, commits the staged bump. Run `git push` afterwards to publish it.
+6. Runs the `update` hook of each enabled, installed [plugin](plugins.md). A failing plugin is
+   reported and never stops the update.
 
 ## Options
 
@@ -27,6 +29,8 @@ dot-update --latest --commit   # ...and commit the bump
 | _(none)_ | Pull and sync submodules to the pinned commits |
 | `--latest` | Move each submodule to its newest stable release tag and stage the change |
 | `--commit` | With `--latest`, commit the staged bump (error without `--latest`) |
+| `--no-plugins` | Don't run the `update` hook of installed [plugins](plugins.md) |
+| `--strict` | Exit 1 if a plugin failed to update (otherwise it is only reported) |
 | `-h`, `--help` | Show usage |
 
 ## Notes

@@ -9,6 +9,7 @@ dot-uninstall                          # remove the git plumbing; your files sta
 dot-uninstall --remove-files           # also delete the files the repo checked out
 dot-uninstall --restore <backup>       # remove them, then put back a backup
 dot-uninstall --keep-repo              # keep ~/.dotfiles.git so your history survives
+dot-uninstall --remove-plugins         # also run each installed plugin's uninstall hook
 dot-uninstall --yes                    # don't ask for confirmation
 ```
 
@@ -27,6 +28,14 @@ else, such as your own scripts in `~/.local/bin`, stay.
 In the default mode, `.local/share/shtuff/.git` is a link into `~/.dotfiles.git`, so it stops
 working as a git repo once that's removed. shtuff itself still loads. Delete the directory if you
 no longer want it.
+
+## Plugins
+
+By default the software your [plugins](plugins.md) installed (SDKs, Docker, ...) is left alone, and
+`dot-uninstall` tells you which plugins that applies to. `--remove-plugins` runs each installed
+plugin's `uninstall` hook first, last enabled first, while the plugin's files still exist. Plugin
+data (from their `backup` hooks) goes into the "pre-uninstall" backup beforehand. A failing hook is
+reported and the uninstall carries on; `--strict` makes that exit 1.
 
 ## Going back to how things were
 

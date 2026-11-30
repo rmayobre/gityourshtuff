@@ -26,6 +26,7 @@ anything is broken; warnings alone don't fail it.
 | Untracked files | Files the whitelist allows but git doesn't track | `git add <file>` or `dot-add <path>` |
 | Uncommitted changes | Tracked files you changed | Commit them; `dot-update` refuses to run otherwise |
 | Secrets | Tracked files that look like keys or tokens | `git rm --cached <file>`, and rotate the secret if you pushed it |
+| Plugins | Each enabled [plugin](plugins.md): installed, and healthy according to its `check` hook | The warning says what to do; `dot-plugin run init NAME` for one that isn't installed. `dot-doctor --no-plugins` skips this |
 | Backups | Number of backups in `~/.dotfiles-backup` | Informational |
 
 ### If a secret got committed
