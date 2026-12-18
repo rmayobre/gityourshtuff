@@ -112,7 +112,7 @@ Keep them POSIX-compatible; put shell-specific code in the rc files.
 
 shtuff isn't loaded in your interactive shells: it adds startup time and defines functions like
 `install` and `update` that would shadow system commands. The `dot-*` commands load it themselves.
-Run `use_shtuff` in a bash session to load it on demand.
+Run `use_shtuff` in a bash or zsh session to load it on demand.
 
 ## Adding files
 
@@ -142,7 +142,7 @@ Check a path with `git check-ignore -v <path>`.
 
 `dot-doctor` checks your git version, the worktree and bare repo, your `origin`, the whitelist,
 shtuff, `PATH`, placeholder values in `.gitconfig`, files waiting to be tracked, uncommitted changes
-and secrets in tracked files. It prints `[info]`, `[warn]` or `[error]` for each check and exits 1
+and secrets in tracked files. It prints `[INFO]`, `[WARN]` or `[ERROR]` for each check and exits 1
 if anything is broken.
 
 ## Updating
@@ -152,13 +152,15 @@ Pull your latest changes and sync the submodules with the update command (`~/.lo
 
 ```bash
 dot-update                     # pull, then sync submodules to the pinned commits
-dot-update --latest            # also move submodules to their newest stable release tag
+dot-update --latest            # also move submodules to their newest stable release of the same major version
 dot-update --latest --commit   # ...and commit the bump
 ```
 
 Commands live in `~/.local/bin` (prefixed `dot-`) and shared helpers in
 `~/.local/share/dotfiles/`. The shtuff submodule is pinned to a release tag (not `main`). `--latest` fetches tags, checks
-out the newest stable `vX.Y.Z` tag (ignoring betas) and stages the change. The script refuses
+out the newest stable `vX.Y.Z` tag of the major version it is on (ignoring betas) and stages the change.
+A new major version can break the `dot-*` commands, so `--latest` only tells you about one; move to it by hand
+after reading its release notes. The script refuses
 to run with uncommitted changes to tracked files.
 
 ## Backup and restore

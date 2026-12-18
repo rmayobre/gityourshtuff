@@ -48,5 +48,5 @@ if $PLUGINS; then
     backup_plugins "$dest"
 fi
 info "Backup saved to $dest"
-info "$(grep '^files:' "$dest/MANIFEST.txt" | sed 's/  */ /') backed up; restore with: dot-restore ${dest##*/}"
+info "$(sed -n 's/^files: *//p' "$dest/MANIFEST.txt") files backed up; restore with: dot-restore ${dest##*/}"
 if $STRICT && [ "$PLUGINS_FAILED" -gt 0 ]; then exit 1; fi

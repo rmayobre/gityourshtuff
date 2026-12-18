@@ -6,7 +6,9 @@
 #   (no flags)  Pull your repo's latest changes, then sync submodules to the
 #               commits your repo pins.
 #   --latest    Also move each submodule to its newest stable release tag
-#               (vX.Y.Z, ignoring betas) and stage the change.
+#               (vX.Y.Z, ignoring betas) within its current major version, and
+#               stage the change. A new major version can break the dot-* commands,
+#               so moving to one is left to you (see the message it prints).
 #   --commit    With --latest, commit the staged submodule bumps.
 #   --no-plugins  Skip running the update hook of installed plugins.
 #   --strict    Exit 1 if a plugin failed to update (otherwise it is only reported).
@@ -27,7 +29,7 @@ for arg in "$@"; do
         --commit) COMMIT=true ;;
         --no-plugins) PLUGINS=false ;;
         --strict) STRICT=true ;;
-        -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) error "unknown option: $arg (try --help)"; exit 1 ;;
     esac
 done
@@ -55,12 +57,20 @@ if $LATEST; then
     git submodule foreach --quiet 'echo "$sm_path"' | while IFS= read -r sm; do
         [ -n "$sm" ] || continue
         run_monitored "Fetching $sm tags" git -C "$sm" fetch --quiet --tags origin || exit 1
-        tag="$(latest_stable_tag "$sm")"
+        # Stay within the major version the submodule is on now (when it is on a release),
+        # and mention a newer major version without moving to it.
+        current="$(git -C "$sm" describe --tags --exact-match 2>/dev/null || true)"
+        major=""
+        case "$current" in v[0-9]*.*) major="${current#v}"; major="${major%%.*}" ;; esac
+        tag="$(latest_stable_tag "$sm" "$major")"
+        newest="$(latest_stable_tag "$sm")"
+        if [ -n "$major" ] && [ -n "$newest" ] && [ "$newest" != "$tag" ]; then
+            warn "$sm: $newest is a new major version; read its release notes, then move to it with: git -C $sm checkout $newest && git add $sm"
+        fi
         if [ -z "$tag" ]; then
             warn "$sm: no stable release tags found; leaving it as is"
             continue
         fi
-        current="$(git -C "$sm" describe --tags --exact-match 2>/dev/null || true)"
         if [ "$current" = "$tag" ]; then
             info "$sm already at $tag"
             continue

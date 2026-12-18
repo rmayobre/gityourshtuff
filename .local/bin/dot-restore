@@ -109,7 +109,14 @@ if [ -s "$changed" ]; then cat "$changed"; else info "Your files already match t
 $DRY && exit 0
 
 if ! $YES; then
-    confirm "Restore these into $ROOT?" || { info "Cancelled"; exit 0; }
+    # confirm returns 1 for no, and 2 when nobody answered (no terminal, or end of input).
+    status=0
+    SHTUFF_LOG_TERMINAL=off confirm "Restore these into $ROOT?" || status=$?
+    case "$status" in
+        0) ;;
+        2) error "no answer (not a terminal?); pass --yes to restore without asking"; exit 1 ;;
+        *) info "Cancelled"; exit 0 ;;
+    esac
 fi
 
 safety="$BACKUPS/$(date +%Y%m%d-%H%M%S)-pre-restore"

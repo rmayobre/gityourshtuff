@@ -27,11 +27,12 @@
 #   DOT_HOOK        "init"
 #   DOT_OS          linux | macos | other
 #   DOT_ROOT        the dotfiles worktree, normally $HOME
-#   DOT_COMMON      path to common.sh; `source "$DOT_COMMON"` loads shtuff: info, warn,
-#                   error, install (system packages; auto-detects apt, dnf, ... but not
-#                   Homebrew, so use `brew install` on macOS), copy, move, delete, ...
-#                   Note that shtuff's `install` shadows the system `install` command and
-#                   `error` does not exit.
+#   DOT_COMMON      path to common.sh; `source "$DOT_COMMON"` loads shtuff 2: info, warn,
+#                   error, install (system packages; picks apt, dnf, pacman, ... on Linux
+#                   and Homebrew on macOS), copy SRC --to DEST, move, delete, task, ...
+#                   and run_monitored. Note that shtuff's `install` shadows the system
+#                   `install` command and `error` does not exit. A hook runs with no input,
+#                   so shtuff's prompts (confirm, question) get no answer there.
 #
 # Arguments: none.
 #

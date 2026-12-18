@@ -48,9 +48,10 @@ TEMPLATE_REPO="rmayobre/gityourshtuff"
 PLACEHOLDER_NAME="Your Name"
 PLACEHOLDER_EMAIL="you@example.com"
 
-# ask PROMPT: prompt with shtuff's `question`; the reply is left in $answer. At end of input
-# (no terminal) $answer is empty and we stop asking.
-ask() { question "$1" || true; }
+# ask PROMPT: prompt with shtuff's `question`; the reply is left in $answer. With no terminal
+# (or at end of input) $answer is empty, and the caller reports what is missing. shtuff logs
+# each answer at info level; keep that in its log file instead of echoing it back.
+ask() { answer=""; SHTUFF_LOG_TERMINAL=off question "$1" || answer=""; }
 
 # valid_email VALUE: something@something.tld without spaces.
 valid_email() {
@@ -139,14 +140,17 @@ if $PLUGINS; then
     done < <(enabled_plugins)
     if [ "${#pending[@]}" -gt 0 ]; then
         info "Plugins to install: ${pending[*]}"
+        install_plugins=false
         if $YES; then
             install_plugins=true
-        elif [ -t 0 ] && [ -t 1 ]; then
-            # confirm loops forever at end of input, so only ask on a terminal.
-            if confirm "Install these plugins now?"; then install_plugins=true; else install_plugins=false; fi
         else
-            warn "Not a terminal, so not installing plugins; pass --yes to install them"
-            install_plugins=false
+            # confirm returns 1 for no, and 2 when nobody answered (no terminal, or end of input).
+            status=0
+            SHTUFF_LOG_TERMINAL=off confirm "Install these plugins now?" || status=$?
+            case "$status" in
+                0) install_plugins=true ;;
+                2) warn "No answer (not a terminal?), so not installing plugins; pass --yes to install them" ;;
+            esac
         fi
         if $install_plugins; then
             run_plugins init "${pending[@]}"

@@ -113,7 +113,14 @@ if ! $REMOVE_PLUGINS && [ "${#removable[@]}" -gt 0 ]; then
 fi
 
 if ! $YES; then
-    confirm "Continue?" || { info "Cancelled"; exit 0; }
+    # confirm returns 1 for no, and 2 when nobody answered (no terminal, or end of input).
+    status=0
+    SHTUFF_LOG_TERMINAL=off confirm "Continue?" || status=$?
+    case "$status" in
+        0) ;;
+        2) error "no answer (not a terminal?); pass --yes to uninstall without asking"; exit 1 ;;
+        *) info "Cancelled"; exit 0 ;;
+    esac
 fi
 
 # --- do it -------------------------------------------------------------------------------
@@ -146,18 +153,18 @@ remove_plumbing_files() { rm -f -- "$ROOT/.gitignore" "$ROOT/.gitmodules"; }
 if $REMOVE_FILES; then
     run_monitored "Removing tracked files" remove_tracked || exit 1
     if [ -d "$ROOT/.local/share/shtuff" ]; then
-        delete "$ROOT/.local/share/shtuff" --message "Removing" || exit 1
+        delete --recursive "$ROOT/.local/share/shtuff" || exit 1
         rmdir "$ROOT/.local/share" "$ROOT/.local" 2>/dev/null || true
     fi
 else
     remove_plumbing_files
 fi
 
-delete "$ROOT/.git" --message "Unlinking" || exit 1
+delete "$ROOT/.git" || exit 1
 if $KEEP_REPO; then
     git --git-dir="$COMMON" worktree prune
 else
-    delete "$COMMON" --message "Removing" || exit 1
+    delete --recursive "$COMMON" || exit 1
 fi
 
 if [ -n "$SRC" ]; then

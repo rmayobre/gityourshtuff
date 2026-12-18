@@ -56,8 +56,7 @@ case "$cmd" in
         valid_plugin_name "$name" || { error "invalid name '$name': use lowercase letters, digits, - and _, starting with a letter or digit"; exit 1; }
         [ -d "$PLUGINS/_template" ] || { error "template not found: $PLUGINS/_template"; exit 1; }
         [ ! -e "$PLUGINS/$name" ] || { error "$PLUGINS/$name already exists"; exit 1; }
-        mkdir -p "$PLUGINS/$name"
-        copy "$PLUGINS/_template/." "$PLUGINS/$name/" --message "Creating plugin $name" || exit 1
+        copy "$PLUGINS/_template" --to "$PLUGINS/$name" --pending "Creating plugin $name" || exit 1
         # The template's hooks are documentation only (they would all "succeed"). Make the new
         # plugin start out "not installed" so that its init runs and tells you what to write.
         printf '\n# TODO: replace with a real check. Exiting 1 means "not installed".\nexit 1\n' >>"$PLUGINS/$name/installed"
