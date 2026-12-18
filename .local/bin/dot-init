@@ -46,7 +46,6 @@ done
 command -v git >/dev/null || { error "git is required"; exit 1; }
 ROOT="$(cd "$(repo_root)" && pwd -P)" || { error "no git worktree found; run the installer first"; exit 1; }
 CONFIG="$ROOT/.gitconfig"
-TEMPLATE_REPO="rmayobre/gityourshtuff"
 PLACEHOLDER_NAME="Your Name"
 PLACEHOLDER_EMAIL="you@example.com"
 
@@ -114,7 +113,7 @@ fi
 
 # --- origin ------------------------------------------------------------------------------
 current_origin="$(git -C "$ROOT" remote get-url origin 2>/dev/null || true)"
-is_template() { case "$1" in *"$TEMPLATE_REPO"*) return 0 ;; *) return 1 ;; esac; }
+is_template() { is_template_repo "$1"; }
 if [ -z "$ORIGIN" ]; then
     if $RECONFIGURE || [ -z "$current_origin" ] || is_template "$current_origin"; then
         if is_template "$current_origin"; then

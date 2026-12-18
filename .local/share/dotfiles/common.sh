@@ -55,17 +55,81 @@ backup_root() {
     printf '%s\n' "${DOTFILES_BACKUP_DIR:-$HOME/.dotfiles-backup}"
 }
 
+# is_template_repo URL: succeeds if URL (or an OWNER/REPO name) is the GitYourShtuff template
+# itself, rmayobre/gityourshtuff on any host, not a fork with a longer name.
+TEMPLATE_REPO="rmayobre/gityourshtuff"
+is_template_repo() {
+    local u="$1"
+    u="${u%/}"; u="${u%.git}"
+    case "$u" in
+        "$TEMPLATE_REPO"|*[:/]"$TEMPLATE_REPO") return 0 ;;
+    esac
+    return 1
+}
+
+# repo_only_entries: print the top-level names the installer's sparse checkout keeps out of
+# $HOME (its "!/NAME" patterns, such as README.md and skills), one per line. Prints nothing
+# when sparse checkout is off.
+repo_only_entries() {
+    local root file
+    root="$(repo_root)"
+    [ "$(git -C "$root" config --get core.sparseCheckout 2>/dev/null)" = true ] || return 0
+    file="$(git -C "$root" rev-parse --git-path info/sparse-checkout)"
+    case "$file" in /*) ;; *) file="$root/$file" ;; esac
+    [ -r "$file" ] || return 0
+    sed -n 's#^!/\(.*[^/]\)/*$#\1#p' "$file"
+}
+
+# is_repo_only PATH ENTRIES: succeeds if the root-relative PATH is one of ENTRIES (the output
+# of repo_only_entries) or inside one.
+is_repo_only() {
+    local entry
+    while IFS= read -r entry; do
+        [ -n "$entry" ] || continue
+        case "$1" in "$entry"|"$entry"/*) return 0 ;; esac
+    done <<<"$2"
+    return 1
+}
+
+# exposed_repo_only_paths: print, NUL-separated, the repo-only paths git no longer skips. That
+# happens when a file of your own sits at one (a ~/CLAUDE.md, say) on an install made before the
+# installer set sparse.expectFilesOutsideOfPatterns: git then calls your file an edit of the
+# repo's copy, and dot-update refuses to run.
+exposed_repo_only_paths() {
+    local root entries line
+    root="$(repo_root)"
+    entries="$(repo_only_entries)"
+    [ -n "$entries" ] || return 0
+    while IFS= read -r -d '' line; do
+        [ "${line%% *}" != S ] || continue
+        if is_repo_only "${line#* }" "$entries"; then printf '%s\0' "${line#* }"; fi
+    done < <(git -C "$root" ls-files -t -z)
+}
+
+# hide_repo_only_files: make git skip the repo-only paths again (see exposed_repo_only_paths),
+# and keep skipping them when a file of yours appears there. Your files are not touched.
+hide_repo_only_files() {
+    local root
+    root="$(repo_root)"
+    [ -n "$(repo_only_entries)" ] || return 0
+    git -C "$root" config sparse.expectFilesOutsideOfPatterns true
+    exposed_repo_only_paths | (cd "$root" && xargs -0 git update-index --skip-worktree --)
+}
+
 # list_dotfiles OUTFILE: write the NUL-separated paths that make up your current dotfiles
 # state: tracked files plus new files the whitelist allows, as they are on disk now (so
-# uncommitted edits count). Skips deleted and sparse-excluded files, and submodules, which
-# are recorded by commit in the manifest instead.
+# uncommitted edits count). Skips deleted files, repo-only paths (a ~/README.md there is your
+# own file, not the repo's) and submodules, which are recorded by commit in the manifest
+# instead.
 list_dotfiles() {
-    local root path
+    local root path entries
     root="$(repo_root)"
+    entries="$(repo_only_entries)"
     : >"$1"
     while IFS= read -r -d '' path; do
         { [ -e "$root/$path" ] || [ -L "$root/$path" ]; } || continue
         [ -d "$root/$path" ] && [ -e "$root/$path/.git" ] && continue
+        if [ -n "$entries" ] && is_repo_only "$path" "$entries"; then continue; fi
         printf '%s\0' "$path" >>"$1"
     done < <(git -C "$root" ls-files -z --cached --others --exclude-standard)
 }

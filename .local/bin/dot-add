@@ -60,10 +60,15 @@ queue_rule() {
     RULES+=("$r")
 }
 
-# is_allowed REL: succeeds if the whitelist already lets git see REL.
+# is_allowed REL: succeeds if the whitelist already lets git see REL. A directory counts only
+# when it is allowed as a whole: with one file in it allowed (an earlier dot-add of that file),
+# the rest is still ignored, so the directory's own rules are still needed.
 is_allowed() {
     if [ -d "$1" ] && [ ! -L "$1" ]; then
-        [ -n "$(git ls-files --cached --others --exclude-standard -- "$1" | head -n 1)" ]
+        # Ask about a made-up file in each of its folders, so files ignored for other reasons
+        # (a global *.swp rule, say) don't count.
+        [ -z "$(find "$1" -type d -name .git -prune -o -type d -print \
+            | sed 's#$#/.dot-add-probe#' | git check-ignore --stdin | head -n 1)" ]
     else
         ! git check-ignore -q -- "$1"
     fi

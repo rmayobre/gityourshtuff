@@ -32,7 +32,9 @@ The installer:
 4. Checks out your files and initializes the shtuff submodule. A sparse checkout keeps the repo-only
    files (`README.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `install.sh`, and the Claude Code
    marketplace in `.claude-plugin/` and `skills/`) out of your home directory.
-   They stay in the repo; see `git sparse-checkout list`.
+   They stay in the repo; see `git sparse-checkout list`. A file of your own at one of those paths,
+   such as a `~/CLAUDE.md` you write later, stays yours: git doesn't treat it as an edit of the
+   repo's copy, and `dot-uninstall` leaves it alone.
 
 Open a new shell afterwards. Day-to-day, `git status`, `git add`, `git commit` and
 `git push` work from anywhere inside `$HOME` that isn't another repo.
@@ -227,6 +229,8 @@ dot-uninstall --remove-files           # also delete the files the repo checked 
 dot-uninstall --restore <backup>       # remove them, then put back a backup (e.g. the installer's)
 dot-uninstall --keep-repo              # keep ~/.dotfiles.git so your history survives
 ```
+
+The installer won't reuse a kept `~/.dotfiles.git`: move it aside before installing again.
 
 It saves a `-pre-uninstall` backup first, warns about uncommitted or unpushed work, and asks before
 doing anything. It never touches files the repo doesn't track, and refuses to run unless `~` is a
