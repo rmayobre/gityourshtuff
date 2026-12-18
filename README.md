@@ -102,10 +102,12 @@ named `dotfiles`: `.claude-plugin/marketplace.json` lists plugins, and `skills/`
 
 | Plugin | Skills |
 |--------|--------|
-| `dotfiles` | `track-file` (whitelist a file or app config), `new-command` (add a `dot-*` command), `check-portability` (Linux and macOS, bash 3.2) |
+| `dotfiles` | `track-file` (whitelist a file or app config), `new-command` (add a `dot-*` command), `check-portability` (Linux and macOS, bash 3.2), `audit-secrets` (check before a commit or push) |
+| `machines` | `set-up-machine` (install on a new machine), `sync-machines` (pull, resolve, per-host differences), `fix-doctor` (fix what `dot-doctor` reports) |
 | `dot-plugins` | `new-plugin`, `maintain-plugin` (create, review and debug plugins in `.config/dotfiles/plugins/`) |
-| `shtuff` | `write-script` (scripts with shtuff 2) |
+| `shtuff` | `write-script` (scripts with shtuff 2), `upgrade-shtuff` (move to a new minor or major release) |
 | `marketplace` | `add-skill` (add or change a skill in this marketplace) |
+| `release` | `cut-release` (tag a release, publish notes, record the docs version) |
 
 Your dotfiles already register the marketplace in `~/.claude/settings.json` (`dot-init` points it at
 your own repo), so in Claude Code you only install the plugins you want:
@@ -114,7 +116,9 @@ your own repo), so in Claude Code you only install the plugins you want:
 /plugin install dotfiles@dotfiles
 /plugin install dot-plugins@dotfiles
 /plugin install shtuff@dotfiles
+/plugin install machines@dotfiles
 /plugin install marketplace@dotfiles
+/plugin install release@dotfiles
 ```
 
 Without these dotfiles, add the marketplace first: `/plugin marketplace add rmayobre/gityourshtuff`.
