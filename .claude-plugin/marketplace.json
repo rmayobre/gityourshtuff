@@ -4,18 +4,31 @@
   "owner": {
     "name": "GitYourShtuff"
   },
-  "description": "Claude Code skills for working on these dotfiles: tracking files, dot-* commands, dot-plugins, shtuff scripts, and this marketplace itself.",
+  "description": "Claude Code skills for working on these dotfiles: tracking files, machines, dot-* commands, dot-plugins, shtuff scripts, releases, and this marketplace itself.",
   "plugins": [
     {
       "name": "dotfiles",
       "source": "./",
       "strict": false,
-      "description": "Track a new file or app config, add a dot-* command, and keep shell files portable to macOS.",
+      "description": "Track a new file or app config, add a dot-* command, keep shell files portable to macOS, and check for secrets before a push.",
       "category": "dotfiles",
       "skills": [
         "./skills/track-file",
         "./skills/new-command",
-        "./skills/check-portability"
+        "./skills/check-portability",
+        "./skills/audit-secrets"
+      ]
+    },
+    {
+      "name": "machines",
+      "source": "./",
+      "strict": false,
+      "description": "Set up the dotfiles on a new machine, keep machines in sync, and fix what dot-doctor reports.",
+      "category": "dotfiles",
+      "skills": [
+        "./skills/set-up-machine",
+        "./skills/sync-machines",
+        "./skills/fix-doctor"
       ]
     },
     {
@@ -33,10 +46,11 @@
       "name": "shtuff",
       "source": "./",
       "strict": false,
-      "description": "Write shell scripts with the shtuff 2 framework: logging, tasks, prompts, packages and file operations.",
+      "description": "Write shell scripts with the shtuff 2 framework, and move the dotfiles to a new shtuff release.",
       "category": "shell",
       "skills": [
-        "./skills/write-script"
+        "./skills/write-script",
+        "./skills/upgrade-shtuff"
       ]
     },
     {
@@ -47,6 +61,16 @@
       "category": "dotfiles",
       "skills": [
         "./skills/add-skill"
+      ]
+    },
+    {
+      "name": "release",
+      "source": "./",
+      "strict": false,
+      "description": "Cut a release of the dotfiles repo: tag, GitHub release notes and a matching docs site version.",
+      "category": "dotfiles",
+      "skills": [
+        "./skills/cut-release"
       ]
     }
   ]

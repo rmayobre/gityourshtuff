@@ -1,0 +1,47 @@
+---
+name: fix-doctor
+description: Run dot-doctor on the user's GitYourShtuff dotfiles and fix what it reports - worktree and bare repo, origin, whitelist, shtuff submodule, PATH, placeholders, sparse checkout, untracked or uncommitted files, secrets, plugins and the Claude Code marketplace. Use when dot-doctor shows a WARN or ERROR, or when the user says their dotfiles setup seems broken.
+---
+
+# Fix what dot-doctor reports
+
+`dot-doctor` prints one line per check: `[INFO]` fine, `[WARN]` worth fixing, `[ERROR]`
+broken (exit 1). Its source, `~/.local/bin/dot-doctor`, shows exactly what each check
+tests. Read it when a message isn't covered below.
+
+## How to work
+
+1. Run `dot-doctor` (add `--no-plugins` to skip plugin checks if they are slow) and list
+   every WARN and ERROR.
+2. Fix errors first, then warnings. For each one, say what it means and what you'll do.
+   Ask before anything that deletes, rewrites history, installs software or pushes.
+3. Run `dot-doctor` again and show the final summary line.
+
+## Checks and their fixes
+
+| Message | Fix |
+|---------|-----|
+| `git ... is older than 2.30` | Upgrade git (macOS: `xcode-select --install` or Homebrew). |
+| `no git worktree found` | The install is missing or broken. Check `~/.git` (a file pointing at the bare repo) and `~/.dotfiles.git`. If both are gone, re-run the installer (`machines:set-up-machine`). If `~/.git` is missing but the bare repo exists, `git --git-dir="$HOME/.dotfiles.git" worktree repair "$HOME"`. |
+| `... is not a bare repository` / `.git is a directory` | Not the standard layout. Explain it, and don't convert it without the user's say-so. |
+| `detached HEAD` | `git -C ~ switch main` (check for local commits first: `git -C ~ log --oneline -5`). |
+| `no 'origin' remote` / `origin is the template` | `dot-init --origin URL-of-their-own-repo`. |
+| `.gitignore doesn't start with '*'` / missing | Restore it from the repo: `git -C ~ checkout -- .gitignore`, or put `*` back as the first rule. Urgent: everything in `~` could be added. |
+| `shtuff submodule missing` | `git -C ~ submodule update --init`. |
+| `shtuff submodule is shtuff 1` | `git -C ~ submodule update --init` (the repo pins shtuff 2). |
+| `shtuff isn't on a release tag` | `dot-update --latest`, or check out the pinned tag: `git -C ~ submodule update`. |
+| `shtuff is at vX, but these commands are written for shtuff 2` | Go back to the pinned version, or finish the upgrade with `shtuff:upgrade-shtuff`. |
+| `~/.local/bin isn't on PATH` | Open a new shell. If it still isn't, check that `.profile` / `.zprofile` / `.bashrc` source `~/.config/shell/env.sh`. |
+| `.gitconfig still has the placeholder` | `dot-init`. |
+| `.claude/settings.json still registers the template's ... marketplace` | `dot-init` (it repoints the marketplace at `origin`). |
+| `... is repo-only; keep it out of your home` | Run the `git -C ~ sparse-checkout add '!/...'` command it prints. |
+| `N file(s) allowed by .gitignore but not tracked yet` | Look at each one with the user. `git -C ~ add` the ones to keep. For the others, narrow the whitelist rule that allowed them (`git check-ignore -v --no-index FILE` names it). |
+| `uncommitted changes` | `git -C ~ status --short` and `git -C ~ diff`, then commit with a clear message, or restore files the user doesn't want changed. `dot-update` won't run until this is clean. |
+| `tracked files that look like secrets` | An ERROR. Use the `dotfiles:audit-secrets` skill: untrack, rotate if pushed. |
+| `plugin NAME is enabled but not installed` | `dot-plugin run init NAME`, or disable it on this machine with `-NAME` in `~/.config/dotfiles/plugins.local`. |
+| `plugin NAME is unhealthy: ...` | The message comes from the plugin's `check` hook and says what to do. For anything deeper, use `dot-plugins:maintain-plugin`. |
+| `plugin NAME: ...` (no folder, not executable, invalid name) | Fix `plugins.list` or the plugin folder (`chmod +x` on hooks). |
+
+A plugin problem is always a warning, never a failure of `dot-doctor` itself.
+
+When a fix changes tracked files, commit it once the user agrees. Never push unless asked.

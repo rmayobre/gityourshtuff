@@ -17,5 +17,5 @@ Replace the examples below with your own preferences.
   `~/.gitignore` is a whitelist. Use `dot-add PATH` to track a new file, never `git add -f`.
 - The `dot-*` commands in ~/.local/bin manage the setup; `dot-doctor` checks it.
 - The `dotfiles` marketplace (registered in ~/.claude/settings.json) has skills for this
-  setup: `/plugin install dotfiles@dotfiles` (plus `dot-plugins`, `shtuff` and
-  `marketplace`, also `@dotfiles`).
+  setup: `/plugin install dotfiles@dotfiles` (plus `machines`, `dot-plugins`, `shtuff`,
+  `marketplace` and `release`, also `@dotfiles`).
