@@ -41,12 +41,12 @@ plugins_dir() {
     printf '%s/plugins\n' "$(plugin_config_dir)"
 }
 
-# dot_os: linux, macos or other.
+# dot_os: linux, macos or other, from the platform shtuff detected (SHTUFF_PLATFORM is
+# linux, macos or unix).
 dot_os() {
-    case "$(uname -s)" in
-        Linux)  echo linux ;;
-        Darwin) echo macos ;;
-        *)      echo other ;;
+    case "${SHTUFF_PLATFORM:-}" in
+        linux|macos) echo "$SHTUFF_PLATFORM" ;;
+        *)           echo other ;;
     esac
 }
 

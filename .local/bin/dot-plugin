@@ -59,7 +59,8 @@ case "$cmd" in
         copy "$PLUGINS/_template" --to "$PLUGINS/$name" --pending "Creating plugin $name" || exit 1
         # The template's hooks are documentation only (they would all "succeed"). Make the new
         # plugin start out "not installed" so that its init runs and tells you what to write.
-        printf '\n# TODO: replace with a real check. Exiting 1 means "not installed".\nexit 1\n' >>"$PLUGINS/$name/installed"
+        printf '\n# TODO: replace with a real check. Exiting 1 means "not installed".\nexit 1\n' \
+            | write --append --to "$PLUGINS/$name/installed" || exit 1
         info "Created $PLUGINS/$name"
         info "Next: write installed and init there, add '$name' to $(plugin_config_dir)/plugins.list, then run: dot-plugin run init $name"
         ;;

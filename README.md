@@ -102,7 +102,9 @@ The layout works on macOS as well as Linux:
   `xcode-select --install` and try again.
 - Terminal.app starts login shells. `.bash_profile` and `.zprofile` hand off to `.profile` and
   `env.sh`, so your `PATH` and Homebrew (Apple Silicon or Intel) load in both bash and zsh.
-- Scripts target the bash 3.2 and BSD tools that ship with macOS.
+- Scripts target the bash 3.2 and BSD tools that ship with macOS. You don't need a newer bash from
+  Homebrew: on bash 3.2, shtuff 2 uses its POSIX flavor (it notes this in its log file). `use_shtuff`
+  works in zsh, macOS's default shell.
 
 ## Shell config
 

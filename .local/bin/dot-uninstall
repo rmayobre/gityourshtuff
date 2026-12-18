@@ -148,7 +148,13 @@ remove_tracked() {
         while [ "$d" != "." ] && rmdir "$ROOT/$d" 2>/dev/null; do d="$(dirname "$d")"; done
     done <"$list"
 }
-remove_plumbing_files() { rm -f -- "$ROOT/.gitignore" "$ROOT/.gitmodules"; }
+# The two plumbing files, where they exist (a fork may have dropped .gitmodules).
+remove_plumbing_files() {
+    local f
+    for f in "$ROOT/.gitignore" "$ROOT/.gitmodules"; do
+        [ ! -e "$f" ] || delete "$f" || return 1
+    done
+}
 
 if $REMOVE_FILES; then
     run_monitored "Removing tracked files" remove_tracked || exit 1
@@ -157,7 +163,7 @@ if $REMOVE_FILES; then
         rmdir "$ROOT/.local/share" "$ROOT/.local" 2>/dev/null || true
     fi
 else
-    remove_plumbing_files
+    remove_plumbing_files || exit 1
 fi
 
 delete "$ROOT/.git" || exit 1

@@ -48,10 +48,17 @@ TEMPLATE_REPO="rmayobre/gityourshtuff"
 PLACEHOLDER_NAME="Your Name"
 PLACEHOLDER_EMAIL="you@example.com"
 
-# ask PROMPT: prompt with shtuff's `question`; the reply is left in $answer. With no terminal
-# (or at end of input) $answer is empty, and the caller reports what is missing. shtuff logs
-# each answer at info level; keep that in its log file instead of echoing it back.
-ask() { answer=""; SHTUFF_LOG_TERMINAL=off question "$1" || answer=""; }
+# ask PROMPT [DEFAULT]: prompt with shtuff's `question`; the reply is left in $answer. A bare
+# Enter, or no terminal at all, gives DEFAULT (or nothing), and the caller reports what is
+# missing. shtuff logs each prompt at info level; keep that in its log file.
+ask() {
+    answer=""
+    if [ -n "${2:-}" ]; then
+        SHTUFF_LOG_TERMINAL=off question --default "$2" "$1" || answer=""
+    else
+        SHTUFF_LOG_TERMINAL=off question "$1" || answer=""
+    fi
+}
 
 # valid_email VALUE: something@something.tld without spaces.
 valid_email() {
@@ -66,9 +73,10 @@ ORIGIN_OK=true
 current_name="$(git config --file "$CONFIG" user.name 2>/dev/null || true)"
 if [ -z "$NAME" ]; then
     if $RECONFIGURE || [ -z "$current_name" ] || [ "$current_name" = "$PLACEHOLDER_NAME" ]; then
-        ask "Your name for git commits${current_name:+ [$current_name]}:"
+        # Offer the current name as the default, but never the placeholder.
+        default="$current_name"; [ "$default" != "$PLACEHOLDER_NAME" ] || default=""
+        ask "Your name for git commits:" "$default"
         NAME="${answer:-}"
-        [ -n "$NAME" ] || NAME="$current_name"
         if [ -z "$NAME" ] || [ "$NAME" = "$PLACEHOLDER_NAME" ]; then
             error "a name is required (pass --name)"; exit 1
         fi
@@ -86,9 +94,9 @@ fi
 current_email="$(git config --file "$CONFIG" user.email 2>/dev/null || true)"
 if [ -z "$EMAIL" ]; then
     if $RECONFIGURE || [ -z "$current_email" ] || [ "$current_email" = "$PLACEHOLDER_EMAIL" ]; then
-        ask "Your email for git commits${current_email:+ [$current_email]}:"
+        default="$current_email"; [ "$default" != "$PLACEHOLDER_EMAIL" ] || default=""
+        ask "Your email for git commits:" "$default"
         EMAIL="${answer:-}"
-        [ -n "$EMAIL" ] || EMAIL="$current_email"
     else
         info "Keeping email: $current_email"
         EMAIL="$current_email"
