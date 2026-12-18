@@ -8,7 +8,8 @@ sidebar_position: 9
 ## `dot-doctor`
 
 `dot-doctor` checks your setup and tells you what needs attention. Run it first when something
-looks wrong.
+looks wrong. In Claude Code, the `machines:fix-doctor` skill runs it and works through what it
+reports ([Claude Code](claude-code.md)).
 
 ```bash
 dot-doctor

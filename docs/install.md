@@ -74,6 +74,7 @@ appear as a change to the repo's copy.
   `DOTFILES_GIT` to another path.
 - **`~/.git already exists`:** `$HOME` is already a repository; the installer won't overwrite it.
 - **Something looks wrong:** run `dot-doctor`; see [Troubleshooting](troubleshooting.md).
+- **With Claude Code:** the `machines:set-up-machine` skill walks through all of this ([Claude Code](claude-code.md)).
 - **Undoing the install:** see [Uninstalling](uninstall.md).
 - **Restoring old files:** run `dot-restore <timestamp>`, or copy them back by hand from
   `~/.dotfiles-backup/<timestamp>/`. See [Backup and restore](backup-restore.md).

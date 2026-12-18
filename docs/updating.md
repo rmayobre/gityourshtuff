@@ -55,9 +55,11 @@ dot-update --latest --commit   # ...and commit the bump
 
   Read the release notes (and, for a new major version,
   [shtuff's migration guide](https://rmayobre.github.io/shtuff/migration)), run that command,
-  check with `dot-doctor`, and commit the bump.
+  check with `dot-doctor`, and commit the bump. In Claude Code, the `shtuff:upgrade-shtuff` skill
+  does this for you: it finds and ports the code the new version breaks ([Claude Code](claude-code.md)).
 - A fast-forward pull fails if your local branch has diverged from `origin`. Resolve that with
-  `git pull --rebase` or a merge, then run the script again.
+  `git pull --rebase` or a merge, then run the script again. The `machines:sync-machines` skill
+  helps with this and with settings that must differ between machines.
 ## Where things live
 
 | Path | Holds |
