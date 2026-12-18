@@ -33,8 +33,8 @@ has_tracked_changes() {
     ! git -C "$1" diff --quiet HEAD -- 2>/dev/null
 }
 
-# latest_stable_tag DIR [MAJOR]: print the newest vX.Y.Z tag in DIR (ignores -beta, -rc, etc.).
-# With MAJOR, only tags of that major version (vMAJOR.*) count.
+# latest_stable_tag DIR [SERIES]: print the newest vX.Y.Z tag in DIR (ignores -beta, -rc, etc.).
+# With SERIES, only tags in it count: "2" means v2.*, "2.0" means v2.0.* (patch releases).
 latest_stable_tag() {
     git -C "$1" tag --list "v${2:+$2.}[0-9]*" --sort=-v:refname \
         | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1

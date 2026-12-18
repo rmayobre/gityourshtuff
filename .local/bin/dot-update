@@ -5,10 +5,10 @@
 #
 #   (no flags)  Pull your repo's latest changes, then sync submodules to the
 #               commits your repo pins.
-#   --latest    Also move each submodule to its newest stable release tag
-#               (vX.Y.Z, ignoring betas) within its current major version, and
-#               stage the change. A new major version can break the dot-* commands,
-#               so moving to one is left to you (see the message it prints).
+#   --latest    Also move each submodule to its newest patch release (vX.Y.Z with
+#               the same X.Y, ignoring betas) and stage the change. Patch releases
+#               only fix things; a newer minor or major version is reported, and
+#               moving to it is left to you (see the message it prints).
 #   --commit    With --latest, commit the staged submodule bumps.
 #   --no-plugins  Skip running the update hook of installed plugins.
 #   --strict    Exit 1 if a plugin failed to update (otherwise it is only reported).
@@ -57,15 +57,16 @@ if $LATEST; then
     git submodule foreach --quiet 'echo "$sm_path"' | while IFS= read -r sm; do
         [ -n "$sm" ] || continue
         run_monitored "Fetching $sm tags" git -C "$sm" fetch --quiet --tags origin || exit 1
-        # Stay within the major version the submodule is on now (when it is on a release),
-        # and mention a newer major version without moving to it.
+        # Take only patch releases of the X.Y the submodule is on now (when it is on a
+        # release): they fix bugs without changing how scripts use it. Mention a newer
+        # minor or major version without moving to it.
         current="$(git -C "$sm" describe --tags --exact-match 2>/dev/null || true)"
-        major=""
-        case "$current" in v[0-9]*.*) major="${current#v}"; major="${major%%.*}" ;; esac
-        tag="$(latest_stable_tag "$sm" "$major")"
+        series=""
+        case "$current" in v[0-9]*.[0-9]*.*) series="${current#v}"; series="${series%.*}" ;; esac
+        tag="$(latest_stable_tag "$sm" "$series")"
         newest="$(latest_stable_tag "$sm")"
-        if [ -n "$major" ] && [ -n "$newest" ] && [ "$newest" != "$tag" ]; then
-            warn "$sm: $newest is a new major version; read its release notes, then move to it with: git -C $sm checkout $newest && git add $sm"
+        if [ -n "$series" ] && [ -n "$newest" ] && [ "$newest" != "$tag" ]; then
+            warn "$sm: $newest is out (a new feature or major version); read its release notes, then move to it with: git -C $sm checkout $newest && git add $sm"
         fi
         if [ -z "$tag" ]; then
             warn "$sm: no stable release tags found; leaving it as is"
