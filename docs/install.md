@@ -65,8 +65,13 @@ git sparse-checkout disable    # check out everything
 
 To change what's excluded, set `DOTFILES_EXCLUDE` when you run the installer. An empty value
 checks out everything. If you already have a file at one of these paths in your home directory,
-such as your own `~/README.md`, the installer moves it to the backup directory so it doesn't
-appear as a change to the repo's copy.
+such as your own `~/README.md`, the installer moves it to the backup directory.
+
+A file you put at one of these paths later, such as a `~/CLAUDE.md` that Claude Code's `/init`
+writes when you run it in your home directory, stays yours. The installer sets git's
+`sparse.expectFilesOutsideOfPatterns`, so git doesn't treat the file as an edit of the repo's
+copy, backups leave it out, and `dot-uninstall --remove-files` doesn't delete it. On an install
+made before this setting existed, `dot-doctor` warns about such files and `dot-update` sets it up.
 
 ## Troubleshooting
 

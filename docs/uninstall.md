@@ -23,7 +23,7 @@ dot-uninstall --yes                    # don't ask for confirmation (needed with
 | Mode | Removed | Left in place |
 |------|---------|---------------|
 | _(default)_ | `~/.git`, `~/.gitignore`, `~/.gitmodules`, `~/.dotfiles.git` | All your dotfiles, shtuff, the `dot-*` commands, backups |
-| `--remove-files` | The above, plus every tracked file, shtuff and the `dot-*` commands | Files that aren't tracked (`~/.ssh`, documents, other tools' config), backups |
+| `--remove-files` | The above, plus every tracked file, shtuff and the `dot-*` commands | Files that aren't tracked (`~/.ssh`, documents, other tools' config), your own files at [repo-only paths](install.md#repo-only-files) such as `~/README.md`, backups |
 | `--restore <backup>` | Same as `--remove-files` | The same, and the files from the backup are copied back |
 | `--keep-repo` | Same as the mode it's combined with, except `~/.dotfiles.git` stays | Everything the mode keeps, and your history |
 

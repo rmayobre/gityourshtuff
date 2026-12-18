@@ -23,6 +23,8 @@ git commit -m "Track vim and nvim config"
 - Paths can be absolute or relative to where you run it, and must be inside your home directory.
 - It skips rules already in `.gitignore`, adds new ones under a `# Added by dot-add` comment, and
   checks the result with git. If git still ignores the path, it puts `.gitignore` back as it was.
+- A directory counts as already allowed only when all of it is. If you tracked one file in it
+  before (`dot-add ~/.config/nvim/init.lua`), `dot-add ~/.config/nvim` adds the rules for the rest.
 - It refuses paths that look like secrets: files such as `.ssh/id_*`, `*.pem`, `*.key`, `.env` and
   `.netrc`, and any file containing a private key block or a common token format. Public keys
   (`*.pub`) are fine. Pass `--force` to override.
