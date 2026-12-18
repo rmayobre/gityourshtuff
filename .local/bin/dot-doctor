@@ -109,9 +109,22 @@ else
     ok ".gitconfig has no template placeholders"
 fi
 
+if [ -f "$ROOT/.claude/settings.json" ] && grep -q '"repo": "rmayobre/gityourshtuff"' "$ROOT/.claude/settings.json"; then
+    case "$url" in
+        *github.com*rmayobre/gityourshtuff*|"") ;;
+        *github.com*) bad ".claude/settings.json still registers the template's Claude Code marketplace; run: dot-init" ;;
+    esac
+fi
+
 # --- sparse checkout ---------------------------------------------------------------------
 if [ "$(git -C "$ROOT" config --get core.sparseCheckout 2>/dev/null)" = "true" ]; then
     ok "sparse checkout active (repo-only files kept out of $ROOT)"
+    # Installs from before the Claude Code marketplace was added check it out into $HOME.
+    for d in .claude-plugin skills; do
+        if [ -e "$ROOT/$d" ] && git -C "$ROOT" ls-files --error-unmatch -- "$d" >/dev/null 2>&1; then
+            bad "$ROOT/$d is repo-only; keep it out of your home with: git -C ~ sparse-checkout add '!/$d'"
+        fi
+    done
 fi
 
 # --- state of the repo -------------------------------------------------------------------

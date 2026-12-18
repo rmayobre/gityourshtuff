@@ -10,6 +10,11 @@
 !/LICENSE
 !/AGENTS.md
 !/CLAUDE.md
+# Claude Code marketplace (see skills/add-skill): repo-only, kept out of $HOME by install.sh.
+!/.claude-plugin/
+!/.claude-plugin/**
+!/skills/
+!/skills/**
 
 # ~/.local -- commands, shared helpers and the shtuff framework (submodule).
 # Re-include each level; everything else in .local (other tools' data) stays ignored.
@@ -46,6 +51,14 @@
 !/.config/dotfiles/plugins.list
 !/.config/dotfiles/plugins/
 !/.config/dotfiles/plugins/**
+
+# Claude Code -- only your global instructions and settings. Everything else in ~/.claude
+# (credentials, history, sessions, the plugin cache) stays ignored. Keep tokens out of
+# settings.json: it is tracked.
+!/.claude/
+/.claude/*
+!/.claude/CLAUDE.md
+!/.claude/settings.json
 
 # Example for another app:
 # !/.config/nvim/

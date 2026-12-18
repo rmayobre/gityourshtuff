@@ -30,7 +30,8 @@ The installer:
 2. Adds a git worktree rooted at `$HOME` (so your home directory *is* the checkout).
 3. Moves any existing files it would overwrite to `~/.dotfiles-backup/<timestamp>/`.
 4. Checks out your files and initializes the shtuff submodule. A sparse checkout keeps the repo-only
-   files (`README.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `install.sh`) out of your home directory.
+   files (`README.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `install.sh`, and the Claude Code
+   marketplace in `.claude-plugin/` and `skills/`) out of your home directory.
    They stay in the repo; see `git sparse-checkout list`.
 
 Open a new shell afterwards. Day-to-day, `git status`, `git add`, `git commit` and
@@ -41,7 +42,7 @@ Open a new shell afterwards. Day-to-day, `git status`, `git add`, `git commit` a
 | `DOTFILES_URL` | _(required)_ | Repo to clone |
 | `DOTFILES_GIT` | `~/.dotfiles.git` | Bare repo location |
 | `DOTFILES_REF` | `main` | Branch to check out |
-| `DOTFILES_EXCLUDE` | `README.md LICENSE AGENTS.md CLAUDE.md install.sh` | Top-level repo files to keep out of `$HOME` (space-separated; empty to check out everything) |
+| `DOTFILES_EXCLUDE` | `README.md LICENSE AGENTS.md CLAUDE.md install.sh .claude-plugin skills` | Top-level repo files and folders to keep out of `$HOME` (space-separated; empty to check out everything) |
 
 Prefer to read it first? Download and inspect before running:
 
@@ -93,6 +94,39 @@ dot-plugin run init        # or let dot-init do it
 - Examples ship disabled in `plugins.list`: `flutter`, `docker` and `nvidia-drivers`.
 - `plugins.list` is shared by all your machines. A git-ignored `plugins.local` next to it adds
   (`name`) or removes (`-name`) plugins on one machine.
+
+## Claude Code
+
+The repo doubles as a [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugin-marketplaces)
+named `dotfiles`: `.claude-plugin/marketplace.json` lists plugins, and `skills/` holds their skills.
+
+| Plugin | Skills |
+|--------|--------|
+| `dotfiles` | `track-file` (whitelist a file or app config), `new-command` (add a `dot-*` command), `check-portability` (Linux and macOS, bash 3.2) |
+| `dot-plugins` | `new-plugin`, `maintain-plugin` (create, review and debug plugins in `.config/dotfiles/plugins/`) |
+| `shtuff` | `write-script` (scripts with shtuff 2) |
+| `marketplace` | `add-skill` (add or change a skill in this marketplace) |
+
+Your dotfiles already register the marketplace in `~/.claude/settings.json` (`dot-init` points it at
+your own repo), so in Claude Code you only install the plugins you want:
+
+```text
+/plugin install dotfiles@dotfiles
+/plugin install dot-plugins@dotfiles
+/plugin install shtuff@dotfiles
+/plugin install marketplace@dotfiles
+```
+
+Without these dotfiles, add the marketplace first: `/plugin marketplace add rmayobre/gityourshtuff`.
+
+`~/.claude/CLAUDE.md` (instructions for every project) and `~/.claude/settings.json` are tracked like
+any dotfile, so every machine gets them; the rest of `~/.claude` (credentials, history, the plugin
+cache) stays ignored. Claude Code writes to `settings.json` itself when you install a plugin or add a
+marketplace, so commit those changes to carry them to your other machines. Keep tokens and API keys out
+of it; `dot-doctor` flags common token formats in tracked files.
+
+Installed before the marketplace existed? `dot-doctor` prints the `git sparse-checkout add` command that
+keeps `skills/` and `.claude-plugin/` out of your home.
 
 ## macOS
 
