@@ -1,10 +1,19 @@
+---
+title: macOS
+sidebar_position: 11
+---
+
 # macOS
 
 The layout supports macOS and Linux. This page covers what is macOS-specific.
 
-!!! note
-    shtuff's own macOS support (for example Homebrew in its package helpers) is handled in the
-    [shtuff](https://github.com/rmayobre/shtuff) project. This page covers the dotfiles layout only.
+:::note
+
+shtuff 2 supports macOS itself: its `install` uses Homebrew there. The
+[shtuff manual](https://rmayobre.github.io/shtuff/) covers that side; this page covers the
+dotfiles layout.
+
+:::
 
 ## Before you install
 
@@ -39,10 +48,12 @@ once, even if the file is sourced more than once. Nothing happens if Homebrew is
 ## Script compatibility
 
 macOS ships bash 3.2 and BSD versions of `sed`, `date` and friends. The installer and the shell
-startup files avoid bash 4+ features and GNU-only flags so they run on the stock shell. They
-don't load shtuff, so opening a terminal on a Mac never hits shtuff's bash 4 requirement. Scripts in
-`~/.local/bin` load shtuff, so they need whatever bash version shtuff requires; shtuff's own macOS
-support is handled in that project. When you write your own scripts for this layout:
+startup files avoid bash 4+ features and GNU-only flags so they run on the stock shell.
+
+The `dot-*` commands in `~/.local/bin` load shtuff 2, which runs on macOS's stock bash 3.2 as
+well: on a bash older than 4.2 it uses its basic POSIX flavor and notes that in its log. The
+commands are tested on bash 3.2.57, the version macOS ships, so you don't need a newer bash
+from Homebrew. When you write your own scripts for this layout:
 
 - Avoid `mapfile`, `declare -A` and `${var,,}`.
 - Avoid `sed -i` without a suffix, `readlink -f`, `sort -V`, `date -d`, `grep -P` and

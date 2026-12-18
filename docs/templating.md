@@ -1,3 +1,8 @@
+---
+title: Creating your own repo
+sidebar_position: 2
+---
+
 # Creating your own dotfiles repo
 
 GitYourShtuff is a template. Before you install anything, make your own copy of it. The
@@ -41,7 +46,7 @@ Then:
   `dot-init` set them after you install (step 4).
 - **`.bashrc`, `.zshrc`, `.profile`:** keep, trim, or extend them. They load your shell config
   (`.config/shell/`). They don't load shtuff; the `dot-*` commands do that themselves, and
-  `use_shtuff` loads it on demand.
+  `use_shtuff` loads it on demand in bash or zsh.
 - **`.config/shell/`:** add your aliases, functions and variables. See
   [Shell configuration](shell-config.md).
 - **Other dotfiles:** copy them into the repo at the same relative path they have in your

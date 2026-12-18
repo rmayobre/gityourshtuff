@@ -1,3 +1,8 @@
+---
+title: Whitelisting files
+sidebar_position: 5
+---
+
 # Whitelisting files
 
 The repository's worktree is `$HOME`, so `.gitignore` ignores everything (`*`) and only

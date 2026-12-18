@@ -1,0 +1,61 @@
+# Records the docs as they are now as a website version, and opens a pull request
+# with it into the docs branch. Run it by hand after you tag a release on main:
+# Actions > Snapshot docs > Run workflow, on the docs branch, with the release number.
+# Merging the pull request deploys the site (docs.yml).
+#
+# Needs Settings > Actions > General > "Allow GitHub Actions to create and approve
+# pull requests".
+name: Snapshot docs
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release number, MAJOR.MINOR.PATCH (for example 1.0.0)
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install Docusaurus
+        working-directory: website
+        run: npm ci
+      - name: Snapshot the docs
+        env:
+          VERSION: ${{ inputs.version }}
+        run: sh website/snapshot-version.sh "$VERSION"
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          BASE: ${{ github.ref_name }}
+        run: |
+          VERSION=${VERSION#v}
+          line=$(printf '%s\n' "$VERSION" | cut -d . -f 1-2)
+          branch="docs-version/$VERSION"
+          git switch -c "$branch"
+          git add -A website/versions.json website/versioned_docs website/versioned_sidebars
+          if git diff --cached --quiet; then
+            echo "The docs of $line are already recorded on $BASE."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Docs: record the docs of $VERSION as version $line"
+          git push --force origin "$branch"
+          gh pr create --base "$BASE" --head "$branch" \
+            --title "Docs: version $line for release $VERSION" \
+            --body "Records the docs as of release $VERSION as website version $line. Merging this pull request deploys the website.
+
+          Made by the Snapshot docs workflow."
