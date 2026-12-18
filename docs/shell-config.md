@@ -20,6 +20,12 @@ Neither bash nor zsh reads these files by itself. `.bashrc` and `.zshrc` each lo
 `aliases` and `functions` and source `~/.config/shell/<name>.sh` if it exists. `.profile` sources `env.sh` for login shells,
 so variables are available before `.bashrc` runs.
 
+Before your own files, `.bashrc` loads the system-wide `/etc/bashrc` when it exists. Fedora,
+RHEL and macOS keep the default prompt, tab completion and `/etc/profile.d` scripts there, and
+bash doesn't read it by itself in terminal windows. Debian, Ubuntu and Arch use
+`/etc/bash.bashrc` instead, which bash reads on its own. If you replace `.bashrc` with your
+own, keep that line, or new terminals on Fedora open with a bare `bash-5.2$` prompt.
+
 Changes take effect in new shells. To apply them to the current one:
 
 ```bash
