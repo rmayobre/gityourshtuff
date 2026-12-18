@@ -108,14 +108,16 @@ is_sensitive() {
         *.pub) return 1 ;;
         .ssh/*|.gnupg/*|.aws/*|.azure/*|.kube/*|.docker/config.json) return 0 ;;
         .netrc|.git-credentials|.npmrc|.pypirc|.env|.env.*|*/.env|*/.env.*) return 0 ;;
+        .claude.json|.claude/.credentials.json) return 0 ;;
         *id_rsa*|*id_dsa*|*id_ecdsa*|*id_ed25519*) return 0 ;;
         *.pem|*.key|*.p12|*.pfx|*.keystore|*.kdbx) return 0 ;;
     esac
     return 1
 }
 
-# Extended regex for secrets inside files: private key blocks and common token formats.
-SECRET_PATTERN='-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}'
+# Extended regex for secrets inside files: private key blocks and common token formats
+# (GitHub, AWS, Slack, Anthropic API keys).
+SECRET_PATTERN='-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-ant-[A-Za-z0-9_-]{20,}'
 
 # Plugin runner (run_plugins, enabled_plugins, ...). Kept in its own file; see plugins.sh.
 # shellcheck source=/dev/null

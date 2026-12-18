@@ -9,15 +9,16 @@
 #   DOTFILES_URL  (required) repo to clone
 #   DOTFILES_GIT  bare repo location     (default: $HOME/.dotfiles.git)
 #   DOTFILES_REF  branch to check out    (default: main)
-#   DOTFILES_EXCLUDE  space-separated top-level repo files to keep out of $HOME
-#                 (default: "README.md LICENSE AGENTS.md CLAUDE.md install.sh"; set to "" to
-#                 check out everything). They stay in the repo; only the checkout skips them.
+#   DOTFILES_EXCLUDE  space-separated top-level repo files and folders to keep out of $HOME
+#                 (default: "README.md LICENSE AGENTS.md CLAUDE.md install.sh .claude-plugin
+#                 skills"; set to "" to check out everything). They stay in the repo; only
+#                 the checkout skips them.
 set -euo pipefail
 
 : "${DOTFILES_URL:?Set DOTFILES_URL to your dotfiles repo URL}"
 DOTFILES_GIT="${DOTFILES_GIT:-$HOME/.dotfiles.git}"
 DOTFILES_REF="${DOTFILES_REF:-main}"
-DOTFILES_EXCLUDE="${DOTFILES_EXCLUDE-README.md LICENSE AGENTS.md CLAUDE.md install.sh}"
+DOTFILES_EXCLUDE="${DOTFILES_EXCLUDE-README.md LICENSE AGENTS.md CLAUDE.md install.sh .claude-plugin skills}"
 BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 
 log() { printf '==> %s\n' "$*"; }
@@ -50,7 +51,7 @@ dot worktree repair "$HOME"
 
 cd "$HOME"
 
-# Keep repo-only files (README, LICENSE, ...) out of $HOME with a sparse checkout. Set before
+# Keep repo-only files (README, LICENSE, the Claude Code marketplace, ...) out of $HOME with a sparse checkout. Set before
 # the checkout so they are never written.
 if [ -n "$DOTFILES_EXCLUDE" ]; then
     log "Excluding from checkout: $DOTFILES_EXCLUDE"
