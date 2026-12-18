@@ -1,5 +1,6 @@
 # ~/.zshrc -- managed by GitYourShtuff
-# shtuff isn't loaded here (it's a Bash framework); the dot-* commands load it themselves.
+# shtuff is not loaded here: each dot-* command loads it itself. Run `use_shtuff` to load it
+# into this shell on demand.
 
 for f in env aliases functions; do
     [ -r "$HOME/.config/shell/$f.sh" ] && . "$HOME/.config/shell/$f.sh"

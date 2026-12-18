@@ -102,7 +102,9 @@ The layout works on macOS as well as Linux:
   `xcode-select --install` and try again.
 - Terminal.app starts login shells. `.bash_profile` and `.zprofile` hand off to `.profile` and
   `env.sh`, so your `PATH` and Homebrew (Apple Silicon or Intel) load in both bash and zsh.
-- Scripts target the bash 3.2 and BSD tools that ship with macOS.
+- Scripts target the bash 3.2 and BSD tools that ship with macOS. You don't need a newer bash from
+  Homebrew: on bash 3.2, shtuff 2 uses its POSIX flavor (it notes this in its log file). `use_shtuff`
+  works in zsh, macOS's default shell.
 
 ## Shell config
 
@@ -112,7 +114,7 @@ Keep them POSIX-compatible; put shell-specific code in the rc files.
 
 shtuff isn't loaded in your interactive shells: it adds startup time and defines functions like
 `install` and `update` that would shadow system commands. The `dot-*` commands load it themselves.
-Run `use_shtuff` in a bash session to load it on demand.
+Run `use_shtuff` in a bash or zsh session to load it on demand.
 
 ## Adding files
 
@@ -142,7 +144,7 @@ Check a path with `git check-ignore -v <path>`.
 
 `dot-doctor` checks your git version, the worktree and bare repo, your `origin`, the whitelist,
 shtuff, `PATH`, placeholder values in `.gitconfig`, files waiting to be tracked, uncommitted changes
-and secrets in tracked files. It prints `[info]`, `[warn]` or `[error]` for each check and exits 1
+and secrets in tracked files. It prints `[INFO]`, `[WARN]` or `[ERROR]` for each check and exits 1
 if anything is broken.
 
 ## Updating
@@ -152,13 +154,15 @@ Pull your latest changes and sync the submodules with the update command (`~/.lo
 
 ```bash
 dot-update                     # pull, then sync submodules to the pinned commits
-dot-update --latest            # also move submodules to their newest stable release tag
+dot-update --latest            # also move submodules to their newest patch release (bug fixes only)
 dot-update --latest --commit   # ...and commit the bump
 ```
 
 Commands live in `~/.local/bin` (prefixed `dot-`) and shared helpers in
 `~/.local/share/dotfiles/`. The shtuff submodule is pinned to a release tag (not `main`). `--latest` fetches tags, checks
-out the newest stable `vX.Y.Z` tag (ignoring betas) and stages the change. The script refuses
+out the newest patch release of the version it is on (for shtuff v2.0.0, the newest v2.0.x; betas are
+ignored) and stages the change. Patch releases only fix bugs. A new minor or major version is reported, not
+taken: move to it by hand after reading its release notes. The script refuses
 to run with uncommitted changes to tracked files.
 
 ## Backup and restore

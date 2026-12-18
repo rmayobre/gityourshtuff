@@ -13,44 +13,40 @@ repo_root() {
     git -C "$_dot_dir" rev-parse --show-toplevel
 }
 
-# Load shtuff from the submodule (~/.local/share/shtuff). Plain printf here because shtuff
-# isn't available yet.
-_shtuff="$_dot_dir/../shtuff/shtuff.sh"
-if [ ! -r "$_shtuff" ]; then
-    printf 'error: %s not found; run: git submodule update --init\n' "$_shtuff" >&2
+# Load shtuff 2 from the submodule (~/.local/share/shtuff). Its root file is `shtuff`, and
+# SHTUFF_HOME names the folder that holds it. Plain printf here because shtuff isn't loaded yet.
+SHTUFF_HOME="$(cd "$_dot_dir/../shtuff" 2>/dev/null && pwd)" || SHTUFF_HOME="$_dot_dir/../shtuff"
+if [ ! -r "$SHTUFF_HOME/shtuff" ]; then
+    printf 'error: %s not found; run: git submodule update --init\n' "$SHTUFF_HOME/shtuff" >&2
     return 1 2>/dev/null || exit 1
 fi
-LOG_TIMESTAMP="${LOG_TIMESTAMP:-false}"   # shtuff defaults to timestamps; keep output short
 # shellcheck source=/dev/null
-source "$_shtuff"
-unset _shtuff
+source "$SHTUFF_HOME/shtuff"
+# shtuff 2 writes messages only to its log file (SHTUFF_LOG_PATH) unless told otherwise; these
+# are interactive commands, so print them too. Set after loading, so shtuff's one-time notice
+# on macOS's stock bash 3.2 ("using the basic POSIX flavor") stays in the log. Set
+# SHTUFF_LOG_TERMINAL=off yourself to keep a command quiet.
+SHTUFF_LOG_TERMINAL="${SHTUFF_LOG_TERMINAL:-on}"
 
 # has_tracked_changes DIR: succeeds if DIR has uncommitted changes to tracked files.
 has_tracked_changes() {
     ! git -C "$1" diff --quiet HEAD -- 2>/dev/null
 }
 
-# latest_stable_tag DIR: print the newest vX.Y.Z tag in DIR (ignores -beta, -rc, etc.).
+# latest_stable_tag DIR [SERIES]: print the newest vX.Y.Z tag in DIR (ignores -beta, -rc, etc.).
+# With SERIES, only tags in it count: "2" means v2.*, "2.0" means v2.0.* (patch releases).
 latest_stable_tag() {
-    git -C "$1" tag --list 'v[0-9]*' --sort=-v:refname \
+    git -C "$1" tag --list "v${2:+$2.}[0-9]*" --sort=-v:refname \
         | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1
 }
 
-# run_monitored MESSAGE CMD [ARGS...]: run CMD in the background under shtuff's `monitor`
-# spinner. CMD's output is captured and shown with `error` only if it fails.
+# run_monitored MESSAGE CMD [ARGS...]: run CMD (a command or a shell function) under shtuff's
+# `task` indicator. CMD's output goes to the shtuff log and is shown only if it fails.
 # Returns CMD's exit status.
 run_monitored() {
-    local message="$1" out status
+    local message="$1"
     shift
-    out="$(mktemp)"
-    "$@" >"$out" 2>&1 &
-    monitor $! --message "$message" --success_msg "$message: done" --error_msg "$message: failed" \
-        && status=0 || status=$?
-    if [ "$status" -ne 0 ] && [ -s "$out" ]; then
-        error "$(cat "$out")"
-    fi
-    rm -f "$out"
-    return "$status"
+    task --pending "$message" --success "$message: done" --failure "$message: failed" "$@"
 }
 
 # backup_root: where backups live (override with DOTFILES_BACKUP_DIR). The installer also

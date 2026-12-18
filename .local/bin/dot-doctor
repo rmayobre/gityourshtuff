@@ -8,8 +8,8 @@
 # Checks git, the worktree and bare repo, your remote, the whitelist .gitignore, the shtuff
 # submodule, PATH, placeholder values, allowed-but-untracked files, uncommitted changes, and
 # secrets in tracked files, and each enabled plugin (is it installed, and does its `check` hook
-# say it is healthy). Each check prints as [info] (fine), [warn] (worth fixing) or
-# [error] (broken); exits 1 if any check is broken (warnings alone don't fail).
+# say it is healthy). Each check prints as INFO (fine), WARN (worth fixing) or ERROR
+# (broken); exits 1 if any check is broken (warnings alone don't fail).
 set -uo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/../share/dotfiles/common.sh"
@@ -23,7 +23,7 @@ case "${1:-}" in
 esac
 
 PASS=0; WARNS=0; FAILS=0
-# shtuff's level prefix ([info] / [warn] / [error]) already marks the result of each check.
+# shtuff's level label ([INFO] / [WARN] / [ERROR]) already marks the result of each check.
 ok()   { PASS=$((PASS + 1));   info "$*"; }
 bad()  { WARNS=$((WARNS + 1)); warn "$*"; }
 fail() { FAILS=$((FAILS + 1)); error "$*"; }
@@ -80,10 +80,16 @@ fi
 
 # --- shtuff ------------------------------------------------------------------------------
 SH="$ROOT/.local/share/shtuff"
-if [ -r "$SH/shtuff.sh" ]; then
+# The dot-* commands are written for shtuff 2 (the root file `shtuff`; shtuff 1 had shtuff.sh).
+if [ -r "$SH/shtuff" ]; then
     tag="$(git -C "$SH" describe --tags --exact-match 2>/dev/null || true)"
-    if [ -n "$tag" ]; then ok "shtuff is at release $tag"
-    else bad "shtuff isn't on a release tag; run: dot-update --latest"; fi
+    case "$tag" in
+        v2.*) ok "shtuff is at release $tag" ;;
+        v*)   bad "shtuff is at $tag, but these commands are written for shtuff 2" ;;
+        *)    bad "shtuff isn't on a release tag; run: dot-update --latest" ;;
+    esac
+elif [ -r "$SH/shtuff.sh" ]; then
+    fail "shtuff submodule is shtuff 1, but these commands need shtuff 2; run: git submodule update --init"
 else
     fail "shtuff submodule missing; run: git submodule update --init"
 fi
@@ -109,10 +115,12 @@ if [ "$(git -C "$ROOT" config --get core.sparseCheckout 2>/dev/null)" = "true" ]
 fi
 
 # --- state of the repo -------------------------------------------------------------------
-untracked="$(git -C "$ROOT" ls-files --others --exclude-standard | head -n 6)"
+untracked="$(git -C "$ROOT" ls-files --others --exclude-standard)"
 if [ -n "$untracked" ]; then
-    bad "files allowed by .gitignore but not tracked yet (git add them):"
-    printf '        %s\n' $untracked
+    count="$(printf '%s\n' "$untracked" | wc -l | tr -d ' ')"
+    bad "$count file(s) allowed by .gitignore but not tracked yet (git add them):"
+    printf '%s\n' "$untracked" | head -n 6 | while IFS= read -r line; do printf '        %s\n' "$line"; done
+    [ "$count" -le 6 ] || printf '        ... and %s more (see: git status)\n' "$((count - 6))"
 else
     ok "no untracked files the whitelist allows"
 fi
@@ -129,7 +137,7 @@ while IFS= read -r -d '' f; do
 done < <(git -C "$ROOT" ls-files -z)
 hits="$(git -C "$ROOT" grep -I -l -E -e "$SECRET_PATTERN" 2>/dev/null || true)"
 if [ -n "$leaks$hits" ]; then
-    fail "tracked files that look like secrets:$leaks $(printf '%s ' $hits)"
+    fail "tracked files that look like secrets:$leaks $(printf '%s' "$hits" | tr '\n' ' ')"
     printf '        remove them with: git rm --cached <file>, and rotate the secret if it was pushed\n'
 else
     ok "no secrets found in tracked files"
