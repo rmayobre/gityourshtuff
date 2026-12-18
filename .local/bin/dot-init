@@ -9,13 +9,15 @@
 #   --email EMAIL    Your email for git commits.
 #   --origin URL     URL of your own dotfiles repo; becomes the "origin" remote.
 #   --reconfigure    Ask again even for values that are already set.
-#   --commit         Commit the .gitconfig change ("Set git identity").
+#   --commit         Commit the changes ("Set git identity").
 #   --yes            Install the enabled plugins without asking first.
 #   --no-plugins     Don't offer to install plugins (see plugins.list; dot-plugin list).
 #   --strict         Exit 1 if a plugin failed to install (otherwise it is only reported).
 #
 # Anything not given as an option is asked for, but only when it still has the template's
 # placeholder (or nothing). Run it again any time; settled values are left alone.
+# Once origin is a GitHub repo, the Claude Code marketplace in ~/.claude/settings.json is
+# pointed at it too (it starts out pointing at the template).
 # Then it lists the enabled plugins that aren't installed yet and asks whether to install
 # them; say no to carry on without them (install later with: dot-plugin run init). Without a
 # terminal it only installs them with --yes. A failing plugin is reported and the rest carry on.
@@ -35,7 +37,7 @@ while [ $# -gt 0 ]; do
         --yes) YES=true ;;
         --no-plugins) PLUGINS=false ;;
         --strict) STRICT=true ;;
-        -h|--help) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) error "unknown option: $1 (try --help)"; exit 1 ;;
     esac
     shift
@@ -140,6 +142,26 @@ elif [ -z "$current_origin" ] || is_template "$current_origin"; then
     ORIGIN_OK=false
 fi
 
+# --- Claude Code marketplace -------------------------------------------------------------
+# ~/.claude/settings.json registers the repo's own Claude Code marketplace (skills/) from GitHub.
+# The template points it at the template repo; point it at yours once origin is on GitHub.
+SETTINGS="$ROOT/.claude/settings.json"
+CLAUDE_CHANGED=false
+final_origin="$(git -C "$ROOT" remote get-url origin 2>/dev/null || true)"
+gh_repo=""
+case "$final_origin" in
+    *github.com[:/]*/*)
+        gh_repo="${final_origin#*github.com[:/]}"; gh_repo="${gh_repo%/}"; gh_repo="${gh_repo%.git}" ;;
+esac
+case "$gh_repo" in */*/*|*" "*|/*|*/) gh_repo="" ;; */*) ;; *) gh_repo="" ;; esac
+if [ -n "$gh_repo" ] && ! is_template "$gh_repo" && [ -f "$SETTINGS" ] \
+        && grep -q "\"repo\": \"$TEMPLATE_REPO\"" "$SETTINGS"; then
+    content="$(sed "s|\"repo\": \"$TEMPLATE_REPO\"|\"repo\": \"$gh_repo\"|" "$SETTINGS")"
+    SHTUFF_LOG_TERMINAL=off write "$content" --to "$SETTINGS" --force || exit 1
+    CHANGED=true; CLAUDE_CHANGED=true
+    info "Pointed the Claude Code marketplace in .claude/settings.json at $gh_repo"
+fi
+
 # --- plugins -----------------------------------------------------------------------------
 if $PLUGINS; then
     pending=()
@@ -171,11 +193,13 @@ fi
 # --- commit and next steps ---------------------------------------------------------------
 branch="$(git -C "$ROOT" symbolic-ref --short -q HEAD || true)"
 if $CHANGED && $COMMIT; then
-    git -C "$ROOT" add -- .gitconfig
-    git -C "$ROOT" commit -q -m "Set git identity" -- .gitconfig
-    info "Committed .gitconfig"
+    files=(.gitconfig); $CLAUDE_CHANGED && files+=(.claude/settings.json)
+    git -C "$ROOT" add -- "${files[@]}"
+    git -C "$ROOT" commit -q -m "Set git identity" -- "${files[@]}"
+    info "Committed ${files[*]}"
 elif $CHANGED; then
-    info "Commit it with: git add .gitconfig && git commit -m 'Set git identity'"
+    changed_files=".gitconfig"; $CLAUDE_CHANGED && changed_files="$changed_files .claude/settings.json"
+    info "Commit it with: git add $changed_files && git commit -m 'Set git identity'"
 fi
 if ! $CHANGED && $ORIGIN_OK; then info "Nothing to change; your setup is already initialised"; fi
 if [ -n "$branch" ]; then info "Publish with: git push -u origin $branch"; fi

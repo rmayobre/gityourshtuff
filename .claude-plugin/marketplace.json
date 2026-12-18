@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "dotfiles",
+  "owner": {
+    "name": "GitYourShtuff"
+  },
+  "description": "Claude Code skills for working on these dotfiles: tracking files, dot-* commands, dot-plugins, shtuff scripts, and this marketplace itself.",
+  "plugins": [
+    {
+      "name": "dotfiles",
+      "source": "./",
+      "strict": false,
+      "description": "Track a new file or app config, add a dot-* command, and keep shell files portable to macOS.",
+      "category": "dotfiles",
+      "skills": [
+        "./skills/track-file",
+        "./skills/new-command",
+        "./skills/check-portability"
+      ]
+    },
+    {
+      "name": "dot-plugins",
+      "source": "./",
+      "strict": false,
+      "description": "Create, review, debug and update dotfiles plugins (the hook folders under ~/.config/dotfiles/plugins/).",
+      "category": "dotfiles",
+      "skills": [
+        "./skills/new-plugin",
+        "./skills/maintain-plugin"
+      ]
+    },
+    {
+      "name": "shtuff",
+      "source": "./",
+      "strict": false,
+      "description": "Write shell scripts with the shtuff 2 framework: logging, tasks, prompts, packages and file operations.",
+      "category": "shell",
+      "skills": [
+        "./skills/write-script"
+      ]
+    },
+    {
+      "name": "marketplace",
+      "source": "./",
+      "strict": false,
+      "description": "Add or change a skill in this dotfiles repo's own Claude Code marketplace, validate it and publish it.",
+      "category": "dotfiles",
+      "skills": [
+        "./skills/add-skill"
+      ]
+    }
+  ]
+}
