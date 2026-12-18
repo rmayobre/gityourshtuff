@@ -1,2 +1,4 @@
-# MkDocs build output
-/site/
+# Website build output and packages.
+/website/node_modules/
+/website/build/
+/website/.docusaurus/

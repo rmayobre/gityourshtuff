@@ -1,3 +1,8 @@
+---
+title: Shell configuration
+sidebar_position: 4
+---
+
 # Shell configuration
 
 Aliases, functions and environment variables are kept in `~/.config/shell/` and shared
@@ -51,20 +56,23 @@ shell-specific code directly in `.bashrc` or `.zshrc`.
 
 ## shtuff in your shell
 
-Your interactive shells don't load [shtuff](https://github.com/rmayobre/shtuff). Loading it costs
-startup time (about 20 ms against about 2 ms for a bare bash, measured on one machine), and it
-defines roughly 125 functions, among them `install`, `update`, `clean`, `copy`, `move` and
-`delete`, which would shadow system commands of the same name. The `dot-*` commands load shtuff
-themselves, so they don't need it in your shell.
+Your interactive shells don't load [shtuff](https://rmayobre.github.io/shtuff/). Loading it costs
+startup time, and its public functions include `install`, `remove`, `update`, `upgrade`,
+`clean`, `copy`, `move`, `delete`, `create` and `write`, which would shadow system commands of
+the same name. The `dot-*` commands load shtuff themselves, so they don't need it in your shell.
 
-To use shtuff's functions interactively, run this in a bash session:
+To use shtuff's functions interactively, run this in bash or zsh:
 
 ```bash
 use_shtuff
 ```
 
-It loads shtuff into the current shell only. To load it in every new bash shell anyway, add
-`use_shtuff` to `~/.bashrc`. shtuff is a Bash framework, so `use_shtuff` refuses to run under zsh.
+It loads shtuff 2 from `~/.local/share/shtuff/shtuff` into the current shell only. To load it in
+every new shell anyway, add `use_shtuff` to `~/.bashrc` or `~/.zshrc`.
+
+shtuff 2 writes its log messages to a log file by default, not to the terminal. To see them
+while you work, set `SHTUFF_LOG_TERMINAL=on` before running `use_shtuff`. The
+[shtuff manual](https://rmayobre.github.io/shtuff/) lists every function and setting.
 
 ## Adding more files
 

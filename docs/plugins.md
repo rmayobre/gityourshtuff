@@ -1,3 +1,8 @@
+---
+title: Plugins
+sidebar_position: 7
+---
+
 # Plugins
 
 Plugins install and maintain things a dotfiles repo can't hold itself: SDKs, editors, drivers,
@@ -58,9 +63,24 @@ Every hook receives the variables below. `backup` also gets `DOT_BACKUP_DEST` an
 | `DOT_HOOK` | The hook being run |
 | `DOT_OS` | `linux`, `macos` or `other` |
 | `DOT_ROOT` | The dotfiles worktree, normally `$HOME` |
-| `DOT_COMMON` | Path to `common.sh`; `source` it to get shtuff's `info`, `warn`, `install`, ... |
+| `DOT_COMMON` | Path to `common.sh`; `source` it to get shtuff 2's `info`, `warn`, `install`, ... and `run_monitored` |
 
 Hooks have no time limit, so a long install is fine.
+
+A hook written in bash can load shtuff 2 through `common.sh`:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+source "$DOT_COMMON"
+
+install ripgrep || { error "could not install ripgrep"; exit 1; }
+```
+
+Remember shtuff 2's names when you use its functions: `install` and `remove` packages
+(`uninstall` is gone), `update` refreshes the package index and `upgrade` upgrades, `copy` and
+`move` take `--to DEST`, and `delete` needs `--recursive` for a folder. On macOS, `install` uses
+Homebrew. See the [shtuff manual](https://rmayobre.github.io/shtuff/).
 
 ## Installing on `dot-init`
 

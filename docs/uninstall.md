@@ -1,3 +1,8 @@
+---
+title: Uninstalling
+sidebar_position: 10
+---
+
 # Uninstalling
 
 `dot-uninstall` reverses the installer: it removes the link between your home directory and the

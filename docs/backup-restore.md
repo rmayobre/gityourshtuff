@@ -1,3 +1,8 @@
+---
+title: Backup and restore
+sidebar_position: 8
+---
+
 # Backup and restore
 
 `dot-backup` takes a snapshot of your current dotfiles, and `dot-restore` puts one back. Both
@@ -82,4 +87,4 @@ touched, so run `git submodule update --init` (or `dot-update`) if you need them
 - Backups are plain folders, so you can browse them or copy a single file back by hand.
 - `~/.dotfiles-backup` is ignored by the whitelist `.gitignore`, so backups are never committed.
 - Backups aren't pruned automatically. Delete old folders when you no longer need them.
-- Like the other commands, these use shtuff, so they need the bash version shtuff requires.
+- Like the other commands, these use shtuff 2, which runs on Linux and on macOS's stock bash.

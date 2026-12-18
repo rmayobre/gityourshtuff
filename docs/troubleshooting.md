@@ -1,3 +1,8 @@
+---
+title: Troubleshooting
+sidebar_position: 9
+---
+
 # Troubleshooting
 
 ## `dot-doctor`
@@ -40,9 +45,14 @@ files, `dot-add` blocks the common cases before they're staged.
 - **`dot-update: command not found`:** `~/.local/bin` isn't on your `PATH` yet. Open a new shell,
   or run `source ~/.config/shell/env.sh`.
 - **`git status` shows nothing for a new file:** the whitelist ignores it. Run `dot-add <path>`.
-- **Errors loading shtuff on macOS:** shtuff needs bash 4 or newer until its macOS support lands,
-  so the `dot-*` commands (and `use_shtuff`) fail on macOS's bash 3.2. Opening a terminal is
-  unaffected. See [macOS](macos.md).
+- **`shtuff not found; run: git submodule update --init`:** the submodule is missing or empty,
+  for example after cloning without `--recurse-submodules`. Run that command, or `dot-update`.
+- **A command you wrote stopped working after the shtuff 2 update:** shtuff 2 changed several
+  functions (`copy ... --to DEST`, `delete --recursive`, `task` instead of `monitor`). See
+  [Writing your own commands](updating.md#writing-your-own-commands) and
+  [shtuff's migration guide](https://rmayobre.github.io/shtuff/migration).
+- **Where are shtuff's logs?** shtuff 2 keeps one log file per run, and `$SHTUFF_LOG_PATH` names
+  it. Set `SHTUFF_LOG_LEVEL=debug` for more detail.
 - **`install` or `update` behaves oddly in your shell:** you've loaded shtuff with `use_shtuff`,
   which shadows system commands of the same name. Open a new shell.
 - **Something broke after a change:** restore a snapshot with `dot-restore`, see
