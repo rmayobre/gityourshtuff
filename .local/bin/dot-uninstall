@@ -7,11 +7,13 @@
 #   (no options)     Remove the git plumbing (~/.git, ~/.gitignore, ~/.gitmodules and the bare
 #                    repo ~/.dotfiles.git). Your dotfiles stay in place as plain files.
 #   --remove-files   Also remove the files the repo checked out (including shtuff and these
-#                    commands). Files that aren't tracked are never touched.
+#                    commands). Files that aren't tracked are never touched, and neither are
+#                    files of yours at repo-only paths the installer skipped (~/README.md, ...).
 #   --restore BACKUP Remove the repo's files, then put back a backup (a folder name in
 #                    ~/.dotfiles-backup, or a path), such as the originals the installer saved.
-#   --keep-repo      Keep the bare repo ~/.dotfiles.git so your history survives (a later
-#                    install can reuse it).
+#   --keep-repo      Keep the bare repo ~/.dotfiles.git so your history survives. The
+#                    installer won't reuse it: to install again, move it aside first (or
+#                    install from it with DOTFILES_URL=<its path> DOTFILES_GIT=<a new path>).
 #   --remove-plugins Also run the `uninstall` hook of each installed plugin, which removes the
 #                    software it installed (SDKs, Docker, ...). Without this flag plugins' software
 #                    is left alone. Plugin data is added to the pre-uninstall backup first.
@@ -79,13 +81,13 @@ while IFS= read -r plugin; do
 done < <(enabled_plugins)
 
 branch="$(git symbolic-ref --short -q HEAD || true)"
-ntracked="$(git ls-files | wc -l | tr -d ' ')"
+ntracked="$(git ls-files -t | grep -vc '^S ' || true)"
 
 # --- what will happen --------------------------------------------------------------------
 info "This will:"
 echo "  - save your current files to $(backup_root)/<timestamp>-pre-uninstall"
 if $REMOVE_FILES; then
-    echo "  - delete the $ntracked tracked files and the shtuff submodule under $ROOT"
+    echo "  - delete the $ntracked checked-out files and the shtuff submodule under $ROOT"
 else
     echo "  - leave your dotfiles in place, and remove only $ROOT/.git, .gitignore and .gitmodules"
 fi
@@ -139,10 +141,13 @@ list="$(mktemp)"
 trap 'rm -f "$list"' EXIT
 git ls-files -z >"$list"
 
+repo_only="$(repo_only_entries)"
 remove_tracked() {
     local p d
     while IFS= read -r -d '' p; do
         [ "$p" = ".local/share/shtuff" ] && continue          # directory; removed separately
+        # Never checked out here, so a file at this path is the user's own.
+        if [ -n "$repo_only" ] && is_repo_only "$p" "$repo_only"; then continue; fi
         rm -f -- "$ROOT/$p"
         d="$(dirname "$p")"                                   # prune directories left empty
         while [ "$d" != "." ] && rmdir "$ROOT/$d" 2>/dev/null; do d="$(dirname "$d")"; done
@@ -179,7 +184,7 @@ fi
 
 info "Done. Your home directory is no longer managed by git."
 info "Your files before uninstalling are in $safety"
-if $KEEP_REPO; then info "The bare repo is still at $COMMON"; fi
+if $KEEP_REPO; then info "The bare repo is still at $COMMON (move it aside before installing again)"; fi
 if [ -z "$SRC" ]; then
     info "Originals the installer set aside are in $(backup_root); copy back what you want, e.g.:"
     info "  cp -R $(backup_root)/<folder>/. $ROOT/"

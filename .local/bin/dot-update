@@ -40,6 +40,12 @@ ROOT="$(repo_root)"
 cd "$ROOT"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { error "$ROOT is not a git checkout"; exit 1; }
 
+# Your own files at repo-only paths (a ~/CLAUDE.md, say) aren't changes to the repo; on installs
+# made before the installer handled them, git reports them as edits until told otherwise.
+exposed="$(exposed_repo_only_paths | tr '\0' ' ')"
+hide_repo_only_files
+[ -z "$exposed" ] || info "Git now leaves your own files at repo-only paths alone: ${exposed% }"
+
 if has_tracked_changes "$ROOT"; then
     error "uncommitted changes in $ROOT; commit or stash them first"
     exit 1

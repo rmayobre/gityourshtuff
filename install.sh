@@ -51,14 +51,21 @@ dot worktree repair "$HOME"
 
 cd "$HOME"
 
-# Keep repo-only files (README, LICENSE, the Claude Code marketplace, ...) out of $HOME with a sparse checkout. Set before
-# the checkout so they are never written.
+# Keep repo-only files (README, LICENSE, the Claude Code marketplace, ...) out of $HOME with a
+# sparse checkout. Set before the checkout so they are never written. The patterns file is
+# written directly because `git sparse-checkout set --no-cone` needs git 2.35+. With
+# sparse.expectFilesOutsideOfPatterns, a file of your own at one of these paths (say a
+# ~/CLAUDE.md made later) stays yours: git keeps ignoring it instead of calling it an edit.
 if [ -n "$DOTFILES_EXCLUDE" ]; then
     log "Excluding from checkout: $DOTFILES_EXCLUDE"
+    sparse_file="$(git rev-parse --git-path info/sparse-checkout)"
+    mkdir -p "$(dirname "$sparse_file")"
     {
         echo "/*"
         for x in $DOTFILES_EXCLUDE; do echo "!/$x"; done
-    } | git sparse-checkout set --no-cone --stdin
+    } >"$sparse_file"
+    git config core.sparseCheckout true
+    git config sparse.expectFilesOutsideOfPatterns true
 fi
 
 # Back up any existing file that shares a path with a repo file, including excluded ones: a

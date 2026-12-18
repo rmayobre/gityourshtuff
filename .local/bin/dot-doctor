@@ -63,11 +63,13 @@ if [ -n "$branch" ]; then ok "on branch $branch"; else bad "detached HEAD; dot-u
 
 # --- remote ------------------------------------------------------------------------------
 url="$(git -C "$ROOT" remote get-url origin 2>/dev/null || true)"
-case "$url" in
-    "") bad "no 'origin' remote; run: dot-init" ;;
-    *rmayobre/gityourshtuff*) bad "origin is the template ($url); create your own repo from it, then run: dot-init" ;;
-    *) ok "origin is $url" ;;
-esac
+if [ -z "$url" ]; then
+    bad "no 'origin' remote; run: dot-init"
+elif is_template_repo "$url"; then
+    bad "origin is the template ($url); create your own repo from it, then run: dot-init"
+else
+    ok "origin is $url"
+fi
 
 # --- whitelist .gitignore ----------------------------------------------------------------
 if [ -f "$ROOT/.gitignore" ]; then
@@ -109,26 +111,40 @@ else
     ok ".gitconfig has no template placeholders"
 fi
 
-if [ -f "$ROOT/.claude/settings.json" ] && grep -q '"repo": "rmayobre/gityourshtuff"' "$ROOT/.claude/settings.json"; then
+if [ -f "$ROOT/.claude/settings.json" ] && grep -q "\"repo\": \"$TEMPLATE_REPO\"" "$ROOT/.claude/settings.json"; then
     case "$url" in
-        *github.com*rmayobre/gityourshtuff*|"") ;;
-        *github.com*) bad ".claude/settings.json still registers the template's Claude Code marketplace; run: dot-init" ;;
+        *github.com*) is_template_repo "$url" \
+            || bad ".claude/settings.json still registers the template's Claude Code marketplace; run: dot-init" ;;
     esac
 fi
 
 # --- sparse checkout ---------------------------------------------------------------------
 if [ "$(git -C "$ROOT" config --get core.sparseCheckout 2>/dev/null)" = "true" ]; then
     ok "sparse checkout active (repo-only files kept out of $ROOT)"
+    repo_only="$(repo_only_entries)"
     # Installs from before the Claude Code marketplace was added check it out into $HOME.
     for d in .claude-plugin skills; do
-        if [ -e "$ROOT/$d" ] && git -C "$ROOT" ls-files --error-unmatch -- "$d" >/dev/null 2>&1; then
+        if ! is_repo_only "$d" "$repo_only" && [ -e "$ROOT/$d" ] \
+            && git -C "$ROOT" ls-files --error-unmatch -- "$d" >/dev/null 2>&1; then
             bad "$ROOT/$d is repo-only; keep it out of your home with: git -C ~ sparse-checkout add '!/$d'"
         fi
     done
+    # A file of your own at a repo-only path (~/README.md, ~/CLAUDE.md, ...) must not count as an
+    # edit of the repo's copy. Installs made before the installer set this up need it once.
+    exposed="$(exposed_repo_only_paths | tr '\0' ' ')"
+    if [ -n "$exposed" ]; then
+        bad "git treats your own files at repo-only paths as edits of the repo's copies (${exposed% }); run dot-update, which fixes this first"
+    elif [ "$(git -C "$ROOT" config --get sparse.expectFilesOutsideOfPatterns 2>/dev/null)" != "true" ]; then
+        bad "a file you create at a repo-only path (~/README.md, ~/CLAUDE.md, ...) would show as an edit of the repo's copy; fix with: git -C ~ config sparse.expectFilesOutsideOfPatterns true"
+    fi
 fi
 
 # --- state of the repo -------------------------------------------------------------------
-untracked="$(git -C "$ROOT" ls-files --others --exclude-standard)"
+# Files of yours at repo-only paths (a ~/skills folder, say) aren't dotfiles; leave them out.
+repo_only="$(repo_only_entries)"
+untracked="$(git -C "$ROOT" ls-files --others --exclude-standard | while IFS= read -r p; do
+    is_repo_only "$p" "$repo_only" || printf '%s\n' "$p"
+done)"
 if [ -n "$untracked" ]; then
     count="$(printf '%s\n' "$untracked" | wc -l | tr -d ' ')"
     bad "$count file(s) allowed by .gitignore but not tracked yet (git add them):"

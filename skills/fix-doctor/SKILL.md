@@ -35,6 +35,8 @@ tests. Read it when a message isn't covered below.
 | `.gitconfig still has the placeholder` | `dot-init`. |
 | `.claude/settings.json still registers the template's ... marketplace` | `dot-init` (it repoints the marketplace at `origin`). |
 | `... is repo-only; keep it out of your home` | Run the `git -C ~ sparse-checkout add '!/...'` command it prints. |
+| `git treats your own files at repo-only paths as edits` | `dot-update` fixes it before anything else (it marks those paths skipped again and sets `sparse.expectFilesOutsideOfPatterns`); the user's files are not touched. |
+| `a file you create at a repo-only path ... would show as an edit` | Run the `git -C ~ config sparse.expectFilesOutsideOfPatterns true` command it prints. |
 | `N file(s) allowed by .gitignore but not tracked yet` | Look at each one with the user. `git -C ~ add` the ones to keep. For the others, narrow the whitelist rule that allowed them (`git check-ignore -v --no-index FILE` names it). |
 | `uncommitted changes` | `git -C ~ status --short` and `git -C ~ diff`, then commit with a clear message, or restore files the user doesn't want changed. `dot-update` won't run until this is clean. |
 | `tracked files that look like secrets` | An ERROR. Use the `dotfiles:audit-secrets` skill: untrack, rotate if pushed. |
