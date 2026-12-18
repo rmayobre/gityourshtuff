@@ -24,20 +24,63 @@ skills/NAME/SKILL.md              # one folder per skill
 ```
 
 Both are repo-only: the installer's sparse checkout keeps them out of your home directory, like
-`README.md` (see [Installation](install.md#repo-only-files)). It ships four plugins:
+`README.md` (see [Installation](install.md#repo-only-files)). It ships six plugins:
 
 | Plugin | Skill | Use it to |
 |--------|-------|-----------|
 | `dotfiles` | `track-file` | Start tracking a file or an app's config folder, with the secret checks and whitelist rules done for you |
 | | `new-command` | Add a `dot-*` command that follows the template's conventions |
 | | `check-portability` | Review shell files for macOS (bash 3.2, BSD tools) and POSIX sh |
+| | `audit-secrets` | Check staged changes, unpushed commits and tracked files for keys and tokens |
+| `machines` | `set-up-machine` | Install your dotfiles on a new Mac or Linux machine, start to finish |
+| | `sync-machines` | Pull changes on another machine, sort out diverged branches, handle per-OS and per-host differences |
+| | `fix-doctor` | Fix whatever [`dot-doctor`](troubleshooting.md) reports |
 | `dot-plugins` | `new-plugin` | Create a [plugin](plugins.md) that installs some software on every machine |
 | | `maintain-plugin` | Debug a failing plugin, review it against the hook contract, bump a version |
 | `shtuff` | `write-script` | Write a script with [shtuff 2](shtuff-2.md) |
+| | `upgrade-shtuff` | Move to a new minor or major shtuff release and port what it breaks |
 | `marketplace` | `add-skill` | Add or change a skill in this marketplace |
+| `release` | `cut-release` | Tag a release, publish its notes, and record a matching [docs version](publishing.md#versions) |
 
 Claude picks a skill when your request matches it ("track my nvim config", "add a plugin that
 installs Go"). You can also run one directly as `/PLUGIN:SKILL`, such as `/dotfiles:track-file`.
+
+### What the skills do
+
+Each skill is a set of steps Claude follows, and it works on your real files: it reads
+`~/.local/bin/dot-doctor`, the plugin template and shtuff's own source rather than a copy, so it
+stays right as your dotfiles change. Skills ask before anything that deletes, installs software,
+rewrites history or pushes.
+
+- **`track-file`** scans the path for secrets, previews the rules with `dot-add --dry-run`, adds
+  them, and checks the result with `git check-ignore`. See [Whitelisting files](whitelisting.md).
+- **`new-command`** writes `~/.local/bin/dot-NAME` with a usage header, `common.sh`, shtuff logging
+  and prompts, then runs it, checks it with ShellCheck and adds it to the README.
+- **`check-portability`** reviews shell files against the rules for each kind of file (POSIX login
+  files, bash 3.2 rc files, `dot-*` commands) and lists each problem with its portable fix. See
+  [macOS](macos.md).
+- **`audit-secrets`** checks what you are about to commit or push with the same patterns as
+  `dot-doctor`, then reads the changes for anything those miss. If a secret was pushed, it walks
+  you through rotating it first. It can also add a pre-commit hook to the bare repo.
+- **`set-up-machine`** checks git and curl, runs the [installer](install.md) with your repo's URL,
+  runs `dot-init` (identity on the first machine, plugins on every machine), sets up
+  `plugins.local`, optionally restores a backup, and finishes with `dot-doctor`.
+- **`sync-machines`** covers the push and `dot-update` loop, what to do when `dot-update` refuses
+  (uncommitted changes, a diverged branch), and how to keep machines different without
+  separate branches: checks on `uname`, untracked `*.local` files, `plugins.local`. See
+  [Updating](updating.md).
+- **`fix-doctor`** runs `dot-doctor`, fixes errors before warnings using the table in
+  [Troubleshooting](troubleshooting.md), and runs it again.
+- **`new-plugin`** and **`maintain-plugin`** follow the hook contract in
+  `plugins/_template/`. See [Plugins](plugins.md).
+- **`write-script`** writes scripts that load shtuff from your dotfiles and checks them in a dry run.
+- **`upgrade-shtuff`** picks up where `dot-update --latest` stops. It reads the new release's
+  `MIGRATION.md`, finds the code that uses what changed, moves the submodule on a branch, ports
+  and tests the commands, and commits the bump.
+- **`add-skill`** adds a skill to this marketplace (see [Add your own skills](#add-your-own-skills)).
+- **`cut-release`** picks a version, checks that `main` and `docs` are ready, drafts release notes
+  from the merged pull requests, and, with your go-ahead, publishes the release and starts
+  **Snapshot docs** (see [Publishing the docs site](publishing.md#record-a-version)).
 
 ### Install the plugins
 
@@ -46,9 +89,11 @@ next time it starts. Install the plugins you want from inside Claude Code:
 
 ```text
 /plugin install dotfiles@dotfiles
+/plugin install machines@dotfiles
 /plugin install dot-plugins@dotfiles
 /plugin install shtuff@dotfiles
 /plugin install marketplace@dotfiles
+/plugin install release@dotfiles
 ```
 
 Run `/plugin` to browse them instead. Installing writes the choice into `~/.claude/settings.json`,

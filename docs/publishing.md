@@ -89,7 +89,9 @@ snapshot of its line.
 
 ### Record a version
 
-Tag the release on `main` first, then record the docs that match it:
+Tag the release on `main` first, then record the docs that match it. In Claude Code, the
+`release:cut-release` skill does both, and asks before it publishes anything
+([Claude Code](claude-code.md)).
 
 1. Make sure the `docs` branch describes that release (merge its docs pull requests).
 2. Open **Actions → Snapshot docs → Run workflow**, select the `docs` branch, and enter the
