@@ -28,7 +28,8 @@ anything is broken; warnings alone don't fail it.
 | shtuff | The submodule is present, is shtuff 2, and is on a release tag | `git submodule update --init`, or `dot-update --latest`. A shtuff 1 checkout is an error: see [Moving to shtuff 2](shtuff-2.md) |
 | `PATH` | `~/.local/bin` is on it in this shell | Open a new shell; `env.sh` adds it |
 | `.gitconfig` | No `Your Name` / `you@example.com` placeholders | Run `dot-init` |
-| Sparse checkout | Reports whether repo-only files are hidden | Informational |
+| Claude Code | `.claude/settings.json` doesn't still register the template's marketplace while `origin` is your own GitHub repo | Run `dot-init` ([Claude Code](claude-code.md)) |
+| Sparse checkout | Reports whether repo-only files are hidden, and warns if `skills/` or `.claude-plugin/` are checked out | Run the `git sparse-checkout add` command it prints |
 | Untracked files | Files the whitelist allows but git doesn't track (how many, and the first six) | `git add <file>` or `dot-add <path>` |
 | Uncommitted changes | Tracked files you changed | Commit them; `dot-update` refuses to run otherwise |
 | Secrets | Tracked files that look like keys or tokens | `git rm --cached <file>`, and rotate the secret if you pushed it |

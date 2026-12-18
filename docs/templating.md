@@ -93,6 +93,8 @@ It asks only for what is still unset:
   `~/.gitconfig`, so your commits are attributed to you.
 - **The URL of your repo** becomes `origin`. If `origin` still points at the template, it warns you,
   and it refuses the template's own URL.
+- **The Claude Code marketplace** in `~/.claude/settings.json` is pointed at your repo once `origin`
+  is on GitHub (see [Claude Code](claude-code.md)).
 
 Everything can also be passed as options, which is handy for scripts:
 
@@ -101,7 +103,7 @@ dot-init --name "Ada Lovelace" --email ada@example.org \
          --origin git@github.com:ada/dotfiles.git --commit
 ```
 
-`--commit` commits the `.gitconfig` change. Nothing is pushed for you: finish with
+`--commit` commits the changes (`.gitconfig`, and `.claude/settings.json` if it changed). Nothing is pushed for you: finish with
 `git push -u origin <branch>`, then run `dot-doctor` to check the setup.
 
 Running it again is safe. Values that are already set are kept, and `--reconfigure` asks about
