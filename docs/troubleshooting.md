@@ -14,7 +14,8 @@ looks wrong.
 dot-doctor
 ```
 
-Each check prints as `[info]` (fine), `[warn]` (worth fixing) or `[error]` (broken). It exits 1 if
+Each check prints with shtuff's level label: `[INFO]` (fine), `[WARN]` (worth fixing) or
+`[ERROR]` (broken), after a timestamp. It exits 1 if
 anything is broken; warnings alone don't fail it.
 
 | Check | What it looks at | If it complains |
@@ -24,11 +25,11 @@ anything is broken; warnings alone don't fail it.
 | Branch | You're on a branch, not a detached HEAD | `git switch main` (`dot-update` needs a branch) |
 | `origin` | A remote exists and isn't the template | Create your own repo ([Creating your own repo](templating.md)), then run `dot-init` |
 | `.gitignore` | The first rule is `*` | Restore it: the whitelist is what keeps the rest of `~` out of git |
-| shtuff | The submodule is present and on a release tag | `git submodule update --init`, or `dot-update --latest` |
+| shtuff | The submodule is present, is shtuff 2, and is on a release tag | `git submodule update --init`, or `dot-update --latest`. A shtuff 1 checkout is an error: see [Moving to shtuff 2](shtuff-2.md) |
 | `PATH` | `~/.local/bin` is on it in this shell | Open a new shell; `env.sh` adds it |
 | `.gitconfig` | No `Your Name` / `you@example.com` placeholders | Run `dot-init` |
 | Sparse checkout | Reports whether repo-only files are hidden | Informational |
-| Untracked files | Files the whitelist allows but git doesn't track | `git add <file>` or `dot-add <path>` |
+| Untracked files | Files the whitelist allows but git doesn't track (how many, and the first six) | `git add <file>` or `dot-add <path>` |
 | Uncommitted changes | Tracked files you changed | Commit them; `dot-update` refuses to run otherwise |
 | Secrets | Tracked files that look like keys or tokens | `git rm --cached <file>`, and rotate the secret if you pushed it |
 | Plugins | Each enabled [plugin](plugins.md): installed, and healthy according to its `check` hook | The warning says what to do; `dot-plugin run init NAME` for one that isn't installed. `dot-doctor --no-plugins` skips this |
@@ -45,7 +46,7 @@ files, `dot-add` blocks the common cases before they're staged.
 - **`dot-update: command not found`:** `~/.local/bin` isn't on your `PATH` yet. Open a new shell,
   or run `source ~/.config/shell/env.sh`.
 - **`git status` shows nothing for a new file:** the whitelist ignores it. Run `dot-add <path>`.
-- **`shtuff not found; run: git submodule update --init`:** the submodule is missing or empty,
+- **`... not found; run: git submodule update --init`:** the shtuff submodule is missing or empty,
   for example after cloning without `--recurse-submodules`. Run that command, or `dot-update`.
 - **A command you wrote stopped working after the shtuff 2 update:** shtuff 2 changed several
   functions (`copy ... --to DEST`, `delete --recursive`, `task` instead of `monitor`). See
@@ -55,5 +56,8 @@ files, `dot-add` blocks the common cases before they're staged.
   it. Set `SHTUFF_LOG_LEVEL=debug` for more detail.
 - **`install` or `update` behaves oddly in your shell:** you've loaded shtuff with `use_shtuff`,
   which shadows system commands of the same name. Open a new shell.
+- **`no answer (not a terminal?); pass --yes ...`:** `dot-restore` and `dot-uninstall` ask before
+  changing anything, and exit 1 when nobody can answer, such as in a script or over a pipe. Pass
+  `--yes` once you've checked what they will do (`dot-restore --dry-run`).
 - **Something broke after a change:** restore a snapshot with `dot-restore`, see
   [Backup and restore](backup-restore.md).

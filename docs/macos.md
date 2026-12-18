@@ -50,9 +50,10 @@ once, even if the file is sourced more than once. Nothing happens if Homebrew is
 macOS ships bash 3.2 and BSD versions of `sed`, `date` and friends. The installer and the shell
 startup files avoid bash 4+ features and GNU-only flags so they run on the stock shell.
 
-The `dot-*` commands in `~/.local/bin` load shtuff 2, which runs on macOS's stock bash 3.2 as
-well: on a bash older than 4.2 it uses its POSIX flavor. You don't need a newer bash from
-Homebrew. When you write your own scripts for this layout:
+The `dot-*` commands in `~/.local/bin` load shtuff 2, which supports macOS's stock bash 3.2 as
+well: on a bash older than 4.2 it uses its basic POSIX flavor and notes that in its log. You
+shouldn't need a newer bash from Homebrew; if a command misbehaves on the stock bash, try it
+under `brew install bash` and report it. When you write your own scripts for this layout:
 
 - Avoid `mapfile`, `declare -A` and `${var,,}`.
 - Avoid `sed -i` without a suffix, `readlink -f`, `sort -V`, `date -d`, `grep -P` and

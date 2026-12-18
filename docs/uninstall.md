@@ -15,7 +15,7 @@ dot-uninstall --remove-files           # also delete the files the repo checked 
 dot-uninstall --restore <backup>       # remove them, then put back a backup
 dot-uninstall --keep-repo              # keep ~/.dotfiles.git so your history survives
 dot-uninstall --remove-plugins         # also run each installed plugin's uninstall hook
-dot-uninstall --yes                    # don't ask for confirmation
+dot-uninstall --yes                    # don't ask for confirmation (needed without a terminal)
 ```
 
 ## What each mode does

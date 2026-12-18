@@ -23,7 +23,8 @@ dot-update --latest --commit   # ...and commit the bump
 3. Syncs submodules to the commits your repo pins, initializing any that are missing.
 4. With `--latest`, fetches tags in each submodule and checks out the newest stable release
    tag (`vX.Y.Z`; betas and release candidates are ignored) within the major version it is on
-   now, so shtuff 2.0.0 can move to 2.3.1 but not to 3.0.0. The change is staged.
+   now, so shtuff 2.0.0 can move to 2.3.1 but not to 3.0.0. If a newer major version exists, it
+   warns and prints the command to move to it. The change is staged.
 5. With `--commit` as well, commits the staged bump. Run `git push` afterwards to publish it.
 6. Runs the `update` hook of each enabled, installed [plugin](plugins.md). A failing plugin is
    reported and never stops the update.

@@ -39,7 +39,7 @@ dot-restore --list                # backups, newest first
 dot-restore --dry-run             # show what restoring the newest backup would change
 dot-restore                       # restore the newest backup (asks first)
 dot-restore 20261123-100143-first # restore a specific backup
-dot-restore --yes                 # skip the confirmation prompt
+dot-restore --yes                 # skip the confirmation prompt (needed without a terminal)
 ```
 
 A backup can be named by its folder name in `~/.dotfiles-backup` or by a path.
@@ -87,4 +87,4 @@ touched, so run `git submodule update --init` (or `dot-update`) if you need them
 - Backups are plain folders, so you can browse them or copy a single file back by hand.
 - `~/.dotfiles-backup` is ignored by the whitelist `.gitignore`, so backups are never committed.
 - Backups aren't pruned automatically. Delete old folders when you no longer need them.
-- Like the other commands, these use shtuff 2, which runs on Linux and on macOS's stock bash.
+- Like the other commands, these use shtuff 2, which supports Linux and macOS's stock bash.

@@ -12,8 +12,9 @@ a git worktree of a bare repository, and a whitelist `.gitignore` tracks only th
 choose. A handful of `dot-*` commands install, update, back up, check and remove the setup, and
 plugins install the tools your dotfiles expect.
 
-It runs on Linux and macOS. The installer and your shell startup files work with macOS's stock
-bash 3.2, and so do the `dot-*` commands, because shtuff 2 runs on bash, zsh and POSIX shells.
+It is made for Linux and macOS. The installer and your shell startup files work with macOS's
+stock bash 3.2. The `dot-*` commands need no newer bash either, because shtuff 2 supports bash,
+zsh and POSIX shells.
 
 ## Contents
 

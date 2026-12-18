@@ -13,12 +13,15 @@ for you.
 
 ## What changes for you
 
-- **The commands work on macOS's stock bash.** shtuff 2 runs on bash 4.2 or newer, zsh 5.0 or
+- **The commands no longer need a newer bash on macOS.** shtuff 2 supports bash 4.2 or newer, zsh 5.0 or
   newer and POSIX shells, and falls back to its POSIX flavor on an older bash.
 - **`use_shtuff` works in zsh too**, and loads shtuff from `~/.local/share/shtuff/shtuff`. The
   old `shtuff.sh` entry point is gone.
 - **Log lines look different:** `2026-12-18 05:33:04 +0000 [INFO] message`. The level is in
   capitals and the timestamp is always shown, so `LOG_TIMESTAMP` no longer does anything.
+- **`dot-doctor` checks the shtuff version**, and reports a shtuff 1 checkout as an error.
+- **`dot-restore` and `dot-uninstall` need `--yes` without a terminal.** They used to wait for
+  an answer; now they exit 1 and say so.
 - **`dot-update --latest` stays within a major version**, so a future shtuff 3 can't break your
   commands unannounced.
 - **Your own scripts and plugin hooks** that call shtuff functions may need changes. The ones
@@ -55,12 +58,14 @@ template owns; if you changed any of them, compare first with
 `git diff HEAD template/main -- <path>`.
 
 ```bash
-git checkout template/main -- .local/bin .local/share/dotfiles .config/shell/functions.sh
+git checkout template/main -- .local/bin .local/share/dotfiles .config/shell/functions.sh \
+    .config/dotfiles/plugins/_template
 git checkout template/main -- .local/share/shtuff   # moves the submodule pin to 2.x
 git submodule update --init
 ```
 
-Your own `dot-*` commands in `~/.local/bin` are kept, since checkout only overwrites the files the
+The example plugins (`flutter`, `docker`, `nvidia-drivers`) don't use shtuff, so they work as
+they are. Your own `dot-*` commands in `~/.local/bin` are kept, since checkout only overwrites the files the
 template has. Update any of them, and your plugin hooks, for the table above. Then check and
 commit:
 
