@@ -193,9 +193,10 @@ Pull your latest changes and sync the submodules with the update command (`~/.lo
 `PATH` once `env.sh` has loaded, so open a new shell after installing):
 
 ```bash
-dot-update                     # pull, then sync submodules to the pinned commits
+dot-update                     # back up first, then pull and sync submodules to the pinned commits
 dot-update --latest            # also move submodules to their newest patch release (bug fixes only)
 dot-update --latest --commit   # ...and commit the bump
+dot-update --no-backup         # skip the automatic "before-update" backup
 ```
 
 Commands live in `~/.local/bin` (prefixed `dot-`) and shared helpers in

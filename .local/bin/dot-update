@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Update your dotfiles and their submodules.
 #
-# Usage: dot-update [--latest] [--commit] [--no-plugins] [--strict]
+# Usage: dot-update [--latest] [--commit] [--no-backup] [--no-plugins] [--strict]
 #
 #   (no flags)  Pull your repo's latest changes, then sync submodules to the
 #               commits your repo pins.
@@ -10,26 +10,31 @@
 #               only fix things; a newer minor or major version is reported, and
 #               moving to it is left to you (see the message it prints).
 #   --commit    With --latest, commit the staged submodule bumps.
+#   --no-backup  Skip the backup that is otherwise taken first (see dot-backup).
 #   --no-plugins  Skip running the update hook of installed plugins.
 #   --strict    Exit 1 if a plugin failed to update (otherwise it is only reported).
 #
-# After updating, each enabled plugin that is installed gets its `update` hook run; a failing
-# plugin is reported and never stops the update.
+# Before anything changes, a backup labelled "before-update" is saved with dot-backup (to
+# ~/.dotfiles-backup); if it fails, nothing is updated. After updating, each enabled plugin
+# that is installed gets its `update` hook run; a failing plugin is reported and never stops
+# the update.
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/../share/dotfiles/common.sh"
 
 LATEST=false
 COMMIT=false
+BACKUP=true
 PLUGINS=true
 STRICT=false
 for arg in "$@"; do
     case "$arg" in
         --latest) LATEST=true ;;
         --commit) COMMIT=true ;;
+        --no-backup) BACKUP=false ;;
         --no-plugins) PLUGINS=false ;;
         --strict) STRICT=true ;;
-        -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) error "unknown option: $arg (try --help)"; exit 1 ;;
     esac
 done
@@ -45,6 +50,14 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { error "$ROOT is not a g
 exposed="$(exposed_repo_only_paths | tr '\0' ' ')"
 hide_repo_only_files
 [ -z "$exposed" ] || info "Git now leaves your own files at repo-only paths alone: ${exposed% }"
+
+# Snapshot first, uncommitted edits included, so a bad update can be undone with dot-restore.
+if $BACKUP; then
+    backup_args=(--name before-update)
+    $PLUGINS || backup_args+=(--no-plugins)
+    "$(dirname "${BASH_SOURCE[0]}")/dot-backup" "${backup_args[@]}" \
+        || { error "backup failed; nothing was updated (skip it with --no-backup)"; exit 1; }
+fi
 
 if has_tracked_changes "$ROOT"; then
     error "uncommitted changes in $ROOT; commit or stash them first"
