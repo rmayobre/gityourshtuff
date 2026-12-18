@@ -30,7 +30,7 @@ anything is broken; warnings alone don't fail it.
 | `PATH` | `~/.local/bin` is on it in this shell | Open a new shell; `env.sh` adds it |
 | `.gitconfig` | No `Your Name` / `you@example.com` placeholders | Run `dot-init` |
 | Claude Code | `.claude/settings.json` doesn't still register the template's marketplace while `origin` is your own GitHub repo | Run `dot-init` ([Claude Code](claude-code.md)) |
-| Sparse checkout | Reports whether repo-only files are hidden, and warns if `skills/` or `.claude-plugin/` are checked out | Run the `git sparse-checkout add` command it prints |
+| Sparse checkout | Reports whether repo-only files are hidden, warns if `skills/` or `.claude-plugin/` are checked out, and warns if git would treat your own file at a repo-only path (such as `~/CLAUDE.md`) as an edit of the repo's copy | Run the command it prints; for your own files at repo-only paths, run `dot-update`, which fixes that first |
 | Untracked files | Files the whitelist allows but git doesn't track (how many, and the first six) | `git add <file>` or `dot-add <path>` |
 | Uncommitted changes | Tracked files you changed | Commit them; `dot-update` refuses to run otherwise |
 | Secrets | Tracked files that look like keys or tokens | `git rm --cached <file>`, and rotate the secret if you pushed it |
