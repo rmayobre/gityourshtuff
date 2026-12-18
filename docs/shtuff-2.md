@@ -8,8 +8,7 @@ sidebar_position: 6.5
 The template now pins [shtuff](https://rmayobre.github.io/shtuff/) 2.0.0. shtuff 2 is a rewrite
 with no backward compatibility, so a copy of the template made before it can't be moved over by
 bumping the submodule alone: the `dot-*` commands and `common.sh` changed with it.
-`dot-update --latest` stays within the major version you are on, so it won't make this jump
-for you.
+`dot-update --latest` takes patch releases only, so it won't make this jump for you.
 
 ## What changes for you
 
@@ -22,8 +21,9 @@ for you.
 - **`dot-doctor` checks the shtuff version**, and reports a shtuff 1 checkout as an error.
 - **`dot-restore` and `dot-uninstall` need `--yes` without a terminal.** They used to wait for
   an answer; now they exit 1 and say so.
-- **`dot-update --latest` stays within a major version**, so a future shtuff 3 can't break your
-  commands unannounced.
+- **`dot-update --latest` takes patch releases only** (2.0.0 to 2.0.x). A newer feature or major
+  release is reported with the command to move to it, so it can't break your commands
+  unannounced.
 - **Your own scripts and plugin hooks** that call shtuff functions may need changes. The ones
   you are most likely to meet:
 

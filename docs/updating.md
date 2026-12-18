@@ -11,7 +11,7 @@ installing and run it from anywhere.
 
 ```bash
 dot-update                     # pull, then sync submodules to the pinned commits
-dot-update --latest            # also move submodules to their newest stable release in the same major version
+dot-update --latest            # also move submodules to their newest patch release
 dot-update --latest --commit   # ...and commit the bump
 ```
 
@@ -22,9 +22,9 @@ dot-update --latest --commit   # ...and commit the bump
 2. Pulls the current branch from `origin` (fast-forward only), with a progress spinner.
 3. Syncs submodules to the commits your repo pins, initializing any that are missing.
 4. With `--latest`, fetches tags in each submodule and checks out the newest stable release
-   tag (`vX.Y.Z`; betas and release candidates are ignored) within the major version it is on
-   now, so shtuff 2.0.0 can move to 2.3.1 but not to 3.0.0. If a newer major version exists, it
-   warns and prints the command to move to it. The change is staged.
+   tag with the same major and minor version (`vX.Y.Z`; betas and release candidates are
+   ignored), so shtuff 2.0.0 can move to 2.0.4 but not to 2.1.0 or 3.0.0. If a newer feature or
+   major release exists, it warns and prints the command to move to it. The change is staged.
 5. With `--commit` as well, commits the staged bump. Run `git push` afterwards to publish it.
 6. Runs the `update` hook of each enabled, installed [plugin](plugins.md). A failing plugin is
    reported and never stops the update.
@@ -34,7 +34,7 @@ dot-update --latest --commit   # ...and commit the bump
 | Option | Effect |
 |--------|--------|
 | _(none)_ | Pull and sync submodules to the pinned commits |
-| `--latest` | Move each submodule to its newest stable release tag in the same major version, and stage the change |
+| `--latest` | Move each submodule to its newest patch release (same `X.Y`), and stage the change |
 | `--commit` | With `--latest`, commit the staged bump (error without `--latest`) |
 | `--no-plugins` | Don't run the `update` hook of installed [plugins](plugins.md) |
 | `--strict` | Exit 1 if a plugin failed to update (otherwise it is only reported) |
@@ -44,11 +44,18 @@ dot-update --latest --commit   # ...and commit the bump
 
 - The shtuff submodule is pinned to a release tag, not `main`. Updating it is a deliberate
   step, so review the release notes before you commit a bump.
-- `--latest` never crosses a major version, because a new major version of shtuff can break the
-  `dot-*` commands and your own scripts. To move to one, check the template for a release that
-  supports it, or check out the tag yourself
-  (`git -C ~/.local/share/shtuff checkout vX.Y.Z`), read
-  [shtuff's migration guide](https://rmayobre.github.io/shtuff/migration), and commit the bump.
+- `--latest` takes patch releases only. They only fix bugs, and shtuff is a framework, so a
+  newer feature release isn't needed unless it fixes something you use, and a new major version
+  can break the `dot-*` commands and your own scripts. When one is out, `--latest` warns:
+
+  ```text
+  .local/share/shtuff: v2.1.0 is out (a new feature or major version); read its release notes,
+  then move to it with: git -C .local/share/shtuff checkout v2.1.0 && git add .local/share/shtuff
+  ```
+
+  Read the release notes (and, for a new major version,
+  [shtuff's migration guide](https://rmayobre.github.io/shtuff/migration)), run that command,
+  check with `dot-doctor`, and commit the bump.
 - A fast-forward pull fails if your local branch has diverged from `origin`. Resolve that with
   `git pull --rebase` or a merge, then run the script again.
 ## Where things live
