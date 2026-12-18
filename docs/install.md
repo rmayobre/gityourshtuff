@@ -27,8 +27,9 @@ curl -fsSL https://raw.githubusercontent.com/<user>/<repo>/main/install.sh \
 2. Adds a worktree rooted at `$HOME`.
 3. Moves existing files it would overwrite to `~/.dotfiles-backup/<timestamp>/`.
 4. Checks out your files and initializes the shtuff submodule. A sparse checkout keeps the
-   repo-only files (`README.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `install.sh`) out of your
-   home directory. They stay in the repo.
+   repo-only files (`README.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `install.sh`, and the
+   [Claude Code marketplace](claude-code.md) in `.claude-plugin/` and `skills/`) out of your home
+   directory. They stay in the repo.
 
 Open a new shell afterwards and run `dot-init` to set your git identity and `origin` (see
 [Creating your own repo](templating.md)).
@@ -40,7 +41,7 @@ Open a new shell afterwards and run `dot-init` to set your git identity and `ori
 | `DOTFILES_URL` | _(required)_ | Repo to clone |
 | `DOTFILES_GIT` | `~/.dotfiles.git` | Bare repo location |
 | `DOTFILES_REF` | `main` | Branch to check out |
-| `DOTFILES_EXCLUDE` | `README.md LICENSE AGENTS.md CLAUDE.md install.sh` | Top-level repo files to keep out of `$HOME` (space-separated; empty to check out everything) |
+| `DOTFILES_EXCLUDE` | `README.md LICENSE AGENTS.md CLAUDE.md install.sh .claude-plugin skills` | Top-level repo files and folders to keep out of `$HOME` (space-separated; empty to check out everything) |
 
 ## Inspect before running
 
@@ -53,7 +54,7 @@ DOTFILES_URL=https://github.com/<user>/<repo>.git bash install.sh
 ## Repo-only files
 
 The sparse checkout means your home directory doesn't get a `README.md`, `LICENSE`, `AGENTS.md`,
-`CLAUDE.md` or `install.sh` at its top level. They're still in your repo, and a normal
+`CLAUDE.md`, `install.sh`, `.claude-plugin/` or `skills/` at its top level. They're still in your repo, and a normal
 `git pull` or commit never touches them.
 
 ```bash
