@@ -29,7 +29,7 @@ Both are repo-only: the installer's sparse checkout keeps them out of your home 
 | Plugin | Skill | Use it to |
 |--------|-------|-----------|
 | `dotfiles` | `track-file` | Start tracking a file or an app's config folder, with the secret checks and whitelist rules done for you |
-| | `new-command` | Add a `dot-*` command that follows the template's conventions |
+| | `new-command` | Add a command of your own that follows the framework's conventions |
 | | `check-portability` | Review shell files for macOS (bash 3.2, BSD tools) and POSIX sh |
 | | `audit-secrets` | Check staged changes, unpushed commits and tracked files for keys and tokens |
 | `machines` | `set-up-machine` | Install your dotfiles on a new Mac or Linux machine, start to finish |
@@ -38,7 +38,7 @@ Both are repo-only: the installer's sparse checkout keeps them out of your home 
 | `dot-plugins` | `new-plugin` | Create a [plugin](plugins.md) that installs some software on every machine |
 | | `maintain-plugin` | Debug a failing plugin, review it against the hook contract, bump a version |
 | `shtuff` | `write-script` | Write a script with [shtuff 2](shtuff-2.md) |
-| | `upgrade-shtuff` | Move to a new minor or major shtuff release and port what it breaks |
+| | `upgrade-shtuff` | Move the framework to a new minor or major shtuff release and port what it breaks |
 | `marketplace` | `add-skill` | Add or change a skill in this marketplace |
 | `release` | `cut-release` | Tag a release, publish its notes, and record a matching [docs version](publishing.md#versions) |
 
@@ -48,14 +48,14 @@ installs Go"). You can also run one directly as `/PLUGIN:SKILL`, such as `/dotfi
 ### What the skills do
 
 Each skill is a set of steps Claude follows, and it works on your real files: it reads
-`~/.local/bin/dot-doctor`, the plugin template and shtuff's own source rather than a copy, so it
+`~/.local/share/gityourshtuff/bin/dot-doctor`, the plugin template and shtuff's own source rather than a copy, so it
 stays right as your dotfiles change. Skills ask before anything that deletes, installs software,
 rewrites history or pushes.
 
 - **`track-file`** scans the path for secrets, previews the rules with `dot-add --dry-run`, adds
   them, and checks the result with `git check-ignore`. See [Whitelisting files](whitelisting.md).
-- **`new-command`** writes `~/.local/bin/dot-NAME` with a usage header, `common.sh`, shtuff logging
-  and prompts, then runs it, checks it with ShellCheck and adds it to the README.
+- **`new-command`** writes `~/.local/bin/NAME` with a usage header, `common.sh`, shtuff logging
+  and prompts, then runs it and checks it with ShellCheck.
 - **`check-portability`** reviews shell files against the rules for each kind of file (POSIX login
   files, bash 3.2 rc files, `dot-*` commands) and lists each problem with its portable fix. See
   [macOS](macos.md).
@@ -74,10 +74,10 @@ rewrites history or pushes.
 - **`new-plugin`** and **`maintain-plugin`** follow the hook contract in
   `plugins/_template/`. See [Plugins](plugins.md).
 - **`write-script`** writes scripts that load shtuff from your dotfiles and checks them in a dry run.
-- **`upgrade-shtuff`** picks up where `dot-update --latest` stops. It reads the new release's
-  `MIGRATION.md`, finds the code that uses what changed, moves the submodule on a branch, ports
-  and tests the commands, and commits the bump.
-- **`add-skill`** adds a skill to this marketplace (see [Add your own skills](#add-your-own-skills)).
+- **`upgrade-shtuff`** is for working on the framework: it moves the shtuff the framework pins to a
+  new minor or major release. It reads the new release's `MIGRATION.md`, finds the code that uses
+  what changed, moves the submodule on a branch, ports and tests the commands, and commits the bump.
+- **`add-skill`** adds a skill to this marketplace, or a personal one to your dotfiles (see [Add your own skills](#add-your-own-skills)).
 - **`cut-release`** picks a version, checks that `main` and `docs` are ready, drafts release notes
   from the merged pull requests, and, with your go-ahead, publishes the release and starts
   **Snapshot docs** (see [Publishing the docs site](publishing.md#record-a-version)).
@@ -102,36 +102,33 @@ so commit that change and your other machines install the same plugins.
 On a machine without these dotfiles, add the marketplace by hand first:
 
 ```text
-/plugin marketplace add <user>/<repo>
+/plugin marketplace add rmayobre/gityourshtuff
 ```
 
-### Your own repo
+### Where it comes from
 
-The template's `settings.json` points the marketplace at the template repo. `dot-init` repoints it at
-your repo once `origin` is on GitHub (see [Creating your own repo](templating.md#4-run-dot-init)), and
-`dot-doctor` warns while it still points at the template. Push before you install, because Claude Code
-reads the marketplace from GitHub, not from your home directory.
+The marketplace lives in the framework repo, and the starter's `settings.json` points at
+`rmayobre/gityourshtuff` on GitHub (a fork of the framework can point at itself). It is not part of
+your dotfiles repo.
 
 Updates are automatic: the marketplace has `autoUpdate` on and its plugins carry no version, so each
-commit you push reaches your machines the next time Claude Code refreshes the marketplace. To update
+commit to the framework reaches your machines the next time Claude Code refreshes the marketplace. To update
 right away, run `/plugin marketplace update dotfiles`, then `/reload-plugins`.
 
 ### Add your own skills
 
-Ask Claude to use the `marketplace:add-skill` skill, or do it by hand. Because `skills/` isn't checked
-out in your home directory, edit it in a second worktree:
+Ask Claude to use the `marketplace:add-skill` skill, or do it by hand. A skill only you want goes in
+Claude Code's personal skills folder, which your dotfiles can track:
 
 ```bash
-git --git-dir="$HOME/.dotfiles.git" worktree add --detach ~/dotfiles-full main
-cd ~/dotfiles-full
-mkdir skills/my-skill && $EDITOR skills/my-skill/SKILL.md
-$EDITOR .claude-plugin/marketplace.json      # add "./skills/my-skill" to a plugin's "skills"
-claude plugin validate .
-git add skills .claude-plugin && git commit -m "Add my-skill"
-git push origin HEAD:main
-cd ~ && dot-update
-git --git-dir="$HOME/.dotfiles.git" worktree remove ~/dotfiles-full
+mkdir -p ~/.claude/skills/my-skill && $EDITOR ~/.claude/skills/my-skill/SKILL.md
+dot-add ~/.claude/skills/my-skill
+git commit -m "Add my-skill" && git push
 ```
+
+A skill every GitYourShtuff user could use belongs in the marketplace itself: a pull request to the
+framework repo, adding `skills/NAME/SKILL.md` and listing it in `.claude-plugin/marketplace.json`
+(check with `claude plugin validate .`).
 
 A skill is a folder with a `SKILL.md`: YAML front matter with a `name` and a `description` (what it
 does and when to use it, which is how Claude decides to load it), then the instructions. See
@@ -142,7 +139,7 @@ does and when to use it, which is how Claude decides to load it), then the instr
 
 | File | Holds |
 |------|-------|
-| `~/.claude/CLAUDE.md` | Instructions Claude reads in every project: how you like to work, your tools. The template's copy describes the dotfiles setup; replace the examples with your own. |
+| `~/.claude/CLAUDE.md` | Instructions Claude reads in every project: how you like to work, your tools. The starter's copy describes the dotfiles setup; replace the examples with your own. |
 | `~/.claude/settings.json` | Your user settings: the marketplace, installed plugins, permissions, model. |
 
 The whitelist allows only these two files. Everything else in `~/.claude` stays ignored:
@@ -159,13 +156,3 @@ Two things to keep in mind:
   run over uncommitted changes), or revert the ones you don't want to share.
 
 Project-specific settings belong in that project's own `.claude/` folder, not here.
-
-## Installed before the marketplace existed?
-
-Older installs check out `skills/` and `.claude-plugin/` into your home directory. `dot-doctor`
-warns about it and prints the fix:
-
-```bash
-git -C ~ sparse-checkout add '!/skills'
-git -C ~ sparse-checkout add '!/.claude-plugin'
-```

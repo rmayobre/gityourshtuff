@@ -22,16 +22,16 @@ dot-uninstall --yes                    # don't ask for confirmation (needed with
 
 | Mode | Removed | Left in place |
 |------|---------|---------------|
-| _(default)_ | `~/.git`, `~/.gitignore`, `~/.gitmodules`, `~/.dotfiles.git` | All your dotfiles, shtuff, the `dot-*` commands, backups |
-| `--remove-files` | The above, plus every tracked file, shtuff and the `dot-*` commands | Files that aren't tracked (`~/.ssh`, documents, other tools' config), your own files at [repo-only paths](install.md#repo-only-files) such as `~/README.md`, backups |
+| _(default)_ | `~/.git`, `~/.gitignore`, `~/.gitmodules`, `~/.dotfiles.git` | All your dotfiles, the framework (with shtuff and the `dot-*` commands), backups |
+| `--remove-files` | The above, plus every tracked file and the framework (with shtuff and the `dot-*` commands) | Files that aren't tracked (`~/.ssh`, documents, other tools' config), your own files at [repo-only paths](install.md#repo-only-files) such as `~/README.md`, backups |
 | `--restore <backup>` | Same as `--remove-files` | The same, and the files from the backup are copied back |
 | `--keep-repo` | Same as the mode it's combined with, except `~/.dotfiles.git` stays | Everything the mode keeps, and your history |
 
 Directories the removed files leave empty are cleaned up. Directories that still hold anything
 else, such as your own scripts in `~/.local/bin`, stay.
 
-In the default mode, `.local/share/shtuff/.git` is a link into `~/.dotfiles.git`, so it stops
-working as a git repo once that's removed. shtuff itself still loads. Delete the directory if you
+In the default mode, `.local/share/gityourshtuff/.git` is a link into `~/.dotfiles.git`, so it stops
+working as a git repo once that's removed. The commands and shell defaults in it still load. Delete the directory if you
 no longer want it.
 
 ## Plugins

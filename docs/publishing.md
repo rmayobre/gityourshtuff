@@ -5,28 +5,28 @@ sidebar_position: 12
 
 # Publishing the docs site
 
-The documentation lives on an orphan `docs` branch, separate from the dotfiles on `main`. It is
-a [Docusaurus](https://docusaurus.io/) site: the pages are the Markdown files in `docs/`, and
-`website/` holds the Docusaurus setup. A GitHub Actions workflow builds the site on every push
-and publishes it to GitHub Pages whenever `docs` changes. Each release can be recorded as a
-version, so readers can pick the manual that matches their copy of the template.
+This page is for working on the framework, or on a fork of it. Your own dotfiles repo needs no
+docs site: this manual covers it.
 
-## 1. Get the `docs` branch into your repo
+The documentation lives on an orphan `docs` branch of the framework repo, separate from the
+framework on `main`. It is a [Docusaurus](https://docusaurus.io/) site: the pages are the Markdown
+files in `docs/`, and `website/` holds the Docusaurus setup. A GitHub Actions workflow builds the
+site on every push and publishes it to GitHub Pages whenever `docs` changes. Each release can be
+recorded as a version, so readers can pick the manual that matches the framework release they
+pin.
 
-GitHub's **Use this template** copies only the default branch unless you ask for more.
+## 1. Get the `docs` branch into your fork
 
-- **Creating a new repo:** tick **Include all branches** on the *Create a new repository
-  from template* page. A fork copies all branches already.
-- **Already created without it?** Add the branch from the template yourself:
+A fork copies all branches already. If yours doesn't have `docs`, add it:
 
 ```bash
 git clone https://github.com/<user>/<repo>.git && cd <repo>
-git remote add template https://github.com/rmayobre/gityourshtuff.git
-git fetch template docs
-git push origin template/docs:refs/heads/docs
+git remote add upstream https://github.com/rmayobre/gityourshtuff.git
+git fetch upstream docs
+git push origin upstream/docs:refs/heads/docs
 ```
 
-Skip the docs site entirely if you don't want one. The dotfiles don't depend on it.
+Skip the docs site entirely if you don't want one. Nothing depends on it.
 
 ## 2. Update the site settings
 

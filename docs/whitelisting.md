@@ -28,7 +28,7 @@ git commit -m "Track vim and nvim config"
 - It refuses paths that look like secrets: files such as `.ssh/id_*`, `*.pem`, `*.key`, `.env` and
   `.netrc`, and any file containing a private key block or a common token format. Public keys
   (`*.pub`) are fine. Pass `--force` to override.
-- It won't track `.git`, backups, the shtuff submodule, or a directory that is its own git
+- It won't track `.git`, backups, the framework submodule, or a directory that is its own git
   repository.
 - It never commits. Review with `git status` and commit when you're ready.
 
