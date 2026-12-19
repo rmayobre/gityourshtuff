@@ -5,9 +5,15 @@ description: Review, debug, update or remove an existing dotfiles plugin in the 
 
 # Maintain a dotfiles plugin
 
-Plugins are folders of hook scripts in `~/.config/dotfiles/plugins/NAME/`, run by
-`~/.local/share/dotfiles/plugins.sh`. The contract for each hook is in the comment at the
-top of `~/.config/dotfiles/plugins/_template/HOOK`; read the relevant one before changing a
+Plugins are folders of hook scripts: the user's in `~/.config/dotfiles/plugins/NAME/`, and
+the ones that ship with the framework (`flutter`, `docker`, `nvidia-drivers`) in
+`~/.local/share/gityourshtuff/plugins/NAME/`. A folder of the user's with a shipped plugin's
+name replaces it whole (`dot-plugin list` shows which is which). Don't edit a shipped plugin
+in place, since `dot-update` replaces the framework: copy its folder to
+`~/.config/dotfiles/plugins/NAME/` and change the copy, or fix it in the framework repo with
+a pull request. They are run by
+`~/.local/share/gityourshtuff/lib/plugins.sh`. The contract for each hook is in the comment at the
+top of `~/.local/share/gityourshtuff/plugins/_template/HOOK`; read the relevant one before changing a
 hook, because the runner relies on it.
 
 ## Find out what is wrong
@@ -24,7 +30,7 @@ a hook by hand exactly as the runner does:
 
 ```sh
 cd ~/.config/dotfiles/plugins/NAME && DOT_PLUGIN=NAME DOT_PLUGIN_DIR="$PWD" DOT_HOOK=init \
-  DOT_OS=linux DOT_ROOT="$HOME" DOT_COMMON="$HOME/.local/share/dotfiles/common.sh" ./init </dev/null
+  DOT_OS=linux DOT_ROOT="$HOME" DOT_COMMON="$HOME/.local/share/gityourshtuff/lib/common.sh" ./init </dev/null
 ```
 
 Use `DOT_OS=macos` on a Mac, and the hook's file name (`init.macos`) if it has one.

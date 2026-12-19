@@ -6,14 +6,14 @@ description: Write or fix a shell script that uses the shtuff 2 framework (porta
 # Write a script with shtuff 2
 
 shtuff 2 is a shell framework with one API across bash 4.2+, zsh 5.0+ and POSIX sh (dash,
-BusyBox ash). In GitYourShtuff dotfiles it is the submodule at `~/.local/share/shtuff`,
+BusyBox ash). In GitYourShtuff dotfiles it is the submodule at `~/.local/share/gityourshtuff/shtuff`,
 pinned to a release tag.
 
 **The exact API is in the source.** Every public function has a header comment (Function,
 Description, Arguments, Flags, Settings, Returns, Examples) in
-`~/.local/share/shtuff/lib/*.sh` (`logging`, `task`, `package`, `file`, `prompts`, `util`).
+`~/.local/share/gityourshtuff/shtuff/lib/*.sh` (`logging`, `task`, `package`, `file`, `prompts`, `util`).
 Read the header of each function you use rather than guessing flags, and check
-`~/.local/share/shtuff/docs/best-practices.md` and `MIGRATION.md` (v1 to v2 changes).
+`~/.local/share/gityourshtuff/shtuff/docs/best-practices.md` and `MIGRATION.md` (v1 to v2 changes).
 Outside the dotfiles, the docs are at https://github.com/rmayobre/shtuff.
 
 ## Loading it
@@ -22,12 +22,12 @@ Outside the dotfiles, the docs are at https://github.com/rmayobre/shtuff.
 #!/bin/sh
 set -eu
 (set -o pipefail) 2>/dev/null && set -o pipefail
-SHTUFF_HOME="$HOME/.local/share/shtuff"   # dash and ash can't find it on their own
+SHTUFF_HOME="$HOME/.local/share/gityourshtuff/shtuff"   # dash and ash can't find it on their own
 . "$SHTUFF_HOME/shtuff"
 SHTUFF_LOG_TERMINAL=on                     # v2 logs only to a file unless told otherwise
 ```
 
-- A dot-* command loads it through `~/.local/share/dotfiles/common.sh` instead (see the
+- A dot-* command loads it through `~/.local/share/gityourshtuff/lib/common.sh` instead (see the
   `dotfiles:new-command` skill). Never source shtuff from shell startup files: it adds
   startup time and its functions shadow system commands. `use_shtuff` loads it on demand in
   an interactive shell.
@@ -75,7 +75,7 @@ a command (`task`, `async`) take their flags first and the command last.
 ```sh
 #!/bin/sh
 set -eu
-SHTUFF_HOME="$HOME/.local/share/shtuff"; . "$SHTUFF_HOME/shtuff"; SHTUFF_LOG_TERMINAL=on
+SHTUFF_HOME="$HOME/.local/share/gityourshtuff/shtuff"; . "$SHTUFF_HOME/shtuff"; SHTUFF_LOG_TERMINAL=on
 
 dependency build --apt build-essential --dnf gcc make --brew make -- make
 code=0; install --dependency build || code=$?

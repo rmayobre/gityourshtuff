@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+# Move dotfiles made from the old gityourshtuff template (a copy of the whole framework) to the
+# framework as a dependency: a submodule at ~/.local/share/gityourshtuff, pinned to a release.
+#
+# Usage: dot-migrate [--from BRANCH] [--no-commit]
+#
+#   --from BRANCH  The branch you migrated from, named in the next steps (the installer
+#                  passes it).
+#   --no-commit    Stage the changes instead of committing them.
+#
+# Run it through the installer, which creates a branch and adds the framework first:
+#   curl -fsSL https://raw.githubusercontent.com/rmayobre/gityourshtuff/main/install.sh | bash -s -- --migrate
+#
+# What it does, on the current branch, after a "before-migrate" backup:
+#   - Removes the framework files your repo carries (the dot-* commands, common.sh and
+#     plugins.sh, and its own shtuff submodule). They come from the framework now.
+#   - Removes the plugins that ship with the framework (_template, flutter, ...) when you
+#     never changed them. A changed one stays in ~/.config/dotfiles/plugins and replaces the
+#     shipped one.
+#   - Removes the template's README, LICENSE, AGENTS.md, CLAUDE.md, install.sh and Claude Code
+#     marketplace when you never changed them. Changed ones stay.
+#   - Rewrites your shell files (.bashrc, .zshrc, .profile, .bash_profile, .zprofile and
+#     .config/shell/*.sh) as the starter's, which load the framework's defaults. Lines you
+#     added are kept: merged in place when git can, otherwise added at the end under a
+#     comment, for you to check.
+#   - Rebuilds .gitignore as the framework's managed block followed by your own rules.
+#   - Points the Claude Code marketplace in .claude/settings.json back at the framework.
+#
+# A file counts as unchanged when it is byte for byte one of the versions the template ever
+# had. Nothing is pushed. Every file as it was is in the backup, and in git on your old branch.
+set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+FROM=""
+COMMIT=true
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --from) [ $# -ge 2 ] || { error "--from needs a branch"; exit 1; }; FROM="$2"; shift ;;
+        --no-commit) COMMIT=false ;;
+        -h|--help) sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) error "unknown option: $1 (try --help)"; exit 1 ;;
+    esac
+    shift
+done
+
+command -v git >/dev/null || { error "git is required"; exit 1; }
+ROOT="$(repo_root)" || exit 1
+cd "$ROOT"
+FW="$FRAMEWORK_PATH"
+TAG="$(framework_version)"
+[ -n "$TAG" ] || { error "the framework at $FW isn't on a release tag; check out one first"; exit 1; }
+branch="$(git symbolic-ref --short -q HEAD || true)"
+[ -n "$branch" ] || { error "detached HEAD; check out a branch first"; exit 1; }
+
+# Only the framework the installer just added may be staged; anything else must be committed.
+if ! git diff --quiet -- || [ -n "$(git diff --cached --name-only | grep -vx -e .gitmodules -e "$FW" || true)" ]; then
+    error "uncommitted changes in $ROOT; commit or stash them first"
+    exit 1
+fi
+
+SAFETY="$(backup_root)/$(date +%Y%m%d-%H%M%S)-before-migrate"
+run_monitored "Backing up dotfiles" snapshot_dotfiles "$SAFETY" || exit 1
+info "Your files as they were: $SAFETY"
+
+KEPT=()      # things left for you to look at
+CHANGED=()   # paths written (to stage)
+
+# template_blobs PATH: every blob the template ever had at PATH, one per line.
+template_blobs() {
+    git -C "$GITYOURSHTUFF_HOME" log --all --format= --raw --no-abbrev --no-renames -- "$1" \
+        | awk '{ print $4 }' | grep -v '^0*$' | sort -u
+}
+
+# is_pristine PATH: succeeds if your committed PATH is byte for byte a version the template had.
+is_pristine() {
+    local blob
+    blob="$(git rev-parse -q --verify "HEAD:$1" 2>/dev/null)" || return 1
+    template_blobs "$1" | grep -qx "$blob"
+}
+
+# is_tree_pristine DIR: succeeds if every file you track under DIR is a template version.
+is_tree_pristine() {
+    local p
+    while IFS= read -r -d '' p; do
+        is_pristine "$p" || return 1
+    done < <(git ls-files -z -- "$1")
+}
+
+tracked() { git ls-files --error-unmatch -- "$1" >/dev/null 2>&1; }
+
+# --- framework files --------------------------------------------------------------------
+old_fw_files="$(git -C "$GITYOURSHTUFF_HOME" log --all --format= --name-only --no-renames \
+    -- .local/bin .local/share/dotfiles | sort -u)"
+while IFS= read -r -d '' p; do
+    if printf '%s\n' "$old_fw_files" | grep -qxF -- "$p"; then
+        is_pristine "$p" || KEPT+=("$p: you had changed it; the framework's copy replaces it (yours is in the backup)")
+        git rm -q -- "$p"
+    fi
+done < <(git ls-files -z -- .local/bin .local/share/dotfiles)
+
+# Your own commands that loaded the old common.sh: point them at the framework's.
+while IFS= read -r -d '' p; do
+    [ -f "$p" ] || continue
+    grep -q 'share/dotfiles/common\.sh' "$p" || continue
+    sed 's#"$(dirname "${BASH_SOURCE\[0\]}")/\.\./share/dotfiles/common\.sh"#"${GITYOURSHTUFF_HOME:-$HOME/.local/share/gityourshtuff}/lib/common.sh"#' \
+        "$p" >"$p.migrate" && cat "$p.migrate" >"$p" && rm -f "$p.migrate"
+    CHANGED+=("$p")
+    grep -q 'share/dotfiles/common\.sh' "$p" \
+        && KEPT+=("$p still mentions share/dotfiles/common.sh; load ~/.local/share/gityourshtuff/lib/common.sh instead")
+done < <(git ls-files -z -- .local/bin)
+
+if [ "$(git ls-files -s -- .local/share/shtuff | awk '{ print $1 }')" = 160000 ]; then
+    git rm -q -- .local/share/shtuff
+    rm -rf "${ROOT:?}/.local/share/shtuff"
+    info "Removed your shtuff submodule; the framework brings shtuff now"
+fi
+
+# --- plugins that ship with the framework -----------------------------------------------
+for dir in "$GITYOURSHTUFF_HOME"/plugins/*/; do
+    name="$(basename "$dir")"
+    p=".config/dotfiles/plugins/$name"
+    [ -n "$(git ls-files -- "$p")" ] || continue
+    if is_tree_pristine "$p"; then
+        git rm -rq -- "$p"
+    else
+        KEPT+=("$p: you changed this plugin, so yours stays and replaces the shipped one (compare with $GITYOURSHTUFF_HOME/plugins/$name)")
+    fi
+done
+
+# --- the template's repo-only files ------------------------------------------------------
+# The installer's sparse checkout keeps these out of your home, so a file at one of these paths
+# there is your own: take them out of the index only (plumbing, which needs no --sparse).
+untrack() {
+    git ls-files -z -- "$1" | xargs -0 git update-index --force-remove --
+}
+for p in README.md LICENSE AGENTS.md CLAUDE.md install.sh; do
+    tracked "$p" || continue
+    if is_pristine "$p"; then untrack "$p"; else KEPT+=("$p: changed by you, so kept (it stays out of your home folder)"); fi
+done
+for p in .claude-plugin skills; do
+    [ -n "$(git ls-files -- "$p")" ] || continue
+    if is_tree_pristine "$p"; then untrack "$p"; else KEPT+=("$p/: changed by you, so kept; the template's skills now come from the framework's marketplace"); fi
+done
+
+# --- shell files: the starter's, plus what you added --------------------------------------
+# closest_base PATH: the template version of PATH that differs least from yours.
+closest_base() {
+    local blob best="" best_n="" n
+    while IFS= read -r blob; do
+        [ -n "$blob" ] || continue
+        n="$(git cat-file blob "$blob" | diff - "$1" | grep -c '^[<>]' || true)"
+        if [ -z "$best_n" ] || [ "$n" -lt "$best_n" ]; then best="$blob"; best_n="$n"; fi
+    done < <(template_blobs "$1")
+    printf '%s\n' "$best"
+}
+
+# move_to_starter PATH: replace PATH with the starter's version. Unchanged: just that. Changed:
+# a three-way merge (template version -> starter, with your changes on top); if that conflicts,
+# the starter's version with the lines you added appended under a comment.
+move_to_starter() {
+    local p="$1" new="$GITYOURSHTUFF_HOME/starter/$1" base ours added merged
+    tracked "$p" || return 0
+    [ -f "$new" ] || return 0
+    if is_pristine "$p"; then
+        cat "$new" >"$p"; CHANGED+=("$p"); return 0
+    fi
+    base="$(mktemp)"; ours="$(mktemp)"; merged="$(mktemp)"
+    git cat-file blob "$(closest_base "$p")" >"$base"
+    cat "$p" >"$ours"
+    if git merge-file -p "$ours" "$base" "$new" >"$merged" 2>/dev/null; then
+        cat "$merged" >"$p"
+        KEPT+=("$p: now the starter's version, with your changes merged in; check it")
+    else
+        added="$(diff "$base" "$ours" | sed -n 's/^> //p' || true)"
+        {
+            cat "$new"
+            if [ -n "$added" ]; then
+                printf '\n# --- Kept by dot-migrate from your old %s: check these lines, then delete this comment.\n' "$p"
+                printf '%s\n' "$added"
+            fi
+        } >"$p"
+        KEPT+=("$p: now the starter's version; the lines you had added are at the end, check them")
+    fi
+    rm -f "$base" "$ours" "$merged"
+    CHANGED+=("$p")
+}
+for p in .bashrc .zshrc .profile .bash_profile .zprofile \
+        .config/shell/env.sh .config/shell/aliases.sh .config/shell/functions.sh; do
+    move_to_starter "$p"
+done
+
+# --- .gitignore: the managed block, then your own rules -----------------------------------
+if [ -f .gitignore ]; then
+    template_lines="$(mktemp)"
+    while IFS= read -r blob; do
+        [ -n "$blob" ] && git -C "$GITYOURSHTUFF_HOME" cat-file blob "$blob"
+    done < <(template_blobs .gitignore) | sort -u >"$template_lines"
+    ours="$(awk -v t="$template_lines" 'BEGIN { while ((getline l < t) > 0) seen[l] = 1 }
+        !($0 in seen) && $0 !~ /^[[:space:]]*$/' .gitignore)"
+    rm -f "$template_lines"
+    {
+        cat "$GITYOURSHTUFF_HOME/starter/.gitignore"
+        if [ -n "$ours" ]; then printf '\n# Kept by dot-migrate from your old .gitignore:\n%s\n' "$ours"; fi
+    } >.gitignore
+    CHANGED+=(.gitignore)
+    [ -z "$ours" ] || KEPT+=(".gitignore: your own rules are after the gityourshtuff block; check them")
+fi
+
+# --- Claude Code marketplace --------------------------------------------------------------
+SETTINGS=".claude/settings.json"
+if [ -f "$SETTINGS" ] && [ -z "$(git ls-files -- .claude-plugin)" ]; then
+    repo="$(sed -n 's/.*"repo": "\([^"]*\)".*/\1/p' "$SETTINGS" | head -n 1)"
+    if [ -n "$repo" ] && [ "$repo" != "$TEMPLATE_REPO" ]; then
+        sed "s|\"repo\": \"$repo\"|\"repo\": \"$TEMPLATE_REPO\"|" "$SETTINGS" >"$SETTINGS.migrate" \
+            && cat "$SETTINGS.migrate" >"$SETTINGS" && rm -f "$SETTINGS.migrate"
+        CHANGED+=("$SETTINGS")
+        info "Pointed the Claude Code marketplace in $SETTINGS at $TEMPLATE_REPO (its skills live there now)"
+    fi
+fi
+
+# --- stage, commit, report ----------------------------------------------------------------
+[ "${#CHANGED[@]}" -eq 0 ] || git add -- "${CHANGED[@]}"
+git add -- .gitmodules "$FW" 2>/dev/null || true
+if git diff --cached --quiet; then
+    info "Nothing to change; this repo already uses gityourshtuff as a dependency"
+    exit 0
+fi
+if $COMMIT; then
+    git commit -q -m "Use gityourshtuff $TAG as a dependency" \
+        -m "Migrated with dot-migrate from a copy of the gityourshtuff template."
+    info "Committed \"Use gityourshtuff $TAG as a dependency\" on $branch"
+else
+    info "Changes staged on $branch; commit them when you're happy"
+fi
+
+if [ "${#KEPT[@]}" -gt 0 ]; then
+    warn "Worth a look:"
+    for k in "${KEPT[@]}"; do printf '        %s\n' "$k"; done
+fi
+info "Next:"
+info "  1. Review it: git -C ~ show --stat HEAD (and git -C ~ diff ${FROM:-<your old branch>} for the details)"
+info "  2. Open a new shell (this one still has the old PATH), then run: dot-doctor"
+if [ -n "$FROM" ] && [ "$FROM" != "$branch" ]; then
+    info "  3. Keep it: git -C ~ checkout $FROM && git -C ~ merge $branch && git -C ~ push"
+    info "     Or drop it: git -C ~ checkout $FROM && git -C ~ branch -D $branch"
+else
+    info "  3. Push it: git -C ~ push"
+fi
+info "  On your other machines, run dot-update (the old one is fine), then open a new shell."

@@ -1,12 +1,16 @@
 ---
 name: cut-release
-description: Cut a release of a GitYourShtuff dotfiles repo (the template or a user's own copy) - pick the version, check main and the docs branch are ready, write release notes, tag and publish the GitHub release, then run the Snapshot docs workflow so the docs site gets a matching version. Use when the user wants to release, tag or version their dotfiles or the template.
+description: Cut a release of the gityourshtuff framework (or a fork of it) - pick the version, check main and the docs branch are ready, write release notes and MIGRATION.md, tag and publish the GitHub release, then run the Snapshot docs workflow so the docs site gets a matching version. Use when the user wants to release, tag or version the framework.
 ---
 
 # Cut a release
 
 A release is a `vX.Y.Z` tag on `main` with a GitHub release, plus a matching version of the
-manual on the docs site. Docs versions are named by minor line (`1.2.0` and `1.2.3` share
+manual on the docs site. Dotfiles repos pin the framework to these tags only: `dot-update`
+takes new patch releases (same `X.Y`) by itself and every machine's terminal mentions them
+within a day, while a minor or major release waits for `dot-update --upgrade`. So the version
+number is a promise: a patch must be safe to take unattended. A dotfiles repo of the user's
+own needs no releases. Docs versions are named by minor line (`1.2.0` and `1.2.3` share
 `1.2`), and are recorded by the **Snapshot docs** workflow on the `docs` branch.
 
 Tagging, publishing and running the workflow are visible to everyone and hard to undo:
@@ -23,9 +27,12 @@ git log --oneline "$(git describe --tags --abbrev=0 origin/main 2>/dev/null || g
 ```
 
 - First release: `v1.0.0` (unless the user picks another).
-- Breaking for people's dotfiles (a command removed or renamed, a flag changed, the
-  layout or whitelist changed so a pull needs manual steps, a shtuff major bump): major.
-- New commands, flags, plugins or skills: minor. Only fixes: patch.
+- Breaking for people's dotfiles (a command removed or renamed, a flag changed, a hook
+  contract or `DOT_*` variable changed, a path in the starter or the shell defaults moved,
+  the `.gitignore` block stops allowing something, a shtuff major bump): major, with the
+  steps in `MIGRATION.md`.
+- New commands, flags, plugins, skills, or a shtuff minor bump: minor. Only fixes: patch.
+  A change to the `.gitignore` block that only allows more is fine in a minor release.
 
 ## 2. Check it is ready
 
@@ -34,7 +41,9 @@ git log --oneline "$(git describe --tags --abbrev=0 origin/main 2>/dev/null || g
 - The docs describe this release: docs pull requests merged into `docs`
   (`gh api 'repos/OWNER/REPO/pulls?state=open&base=docs'`), and every user-facing change
   since the last tag has a docs change.
-- shtuff is on a release tag: `git -C .local/share/shtuff describe --tags --exact-match`.
+- shtuff is on a release tag: `git -C shtuff describe --tags --exact-match`.
+- `MIGRATION.md` has a section for this version (its `## Unreleased` heading renamed to
+  `## vX.Y.Z`) when anything in it breaks or needs a step.
 - CI on `main` and `docs` is green, if the repo has any.
 - `claude plugin validate .` passes, if the repo has the marketplace.
 
