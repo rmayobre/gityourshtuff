@@ -6,13 +6,16 @@ description: Set up the user's GitYourShtuff dotfiles on a new or freshly wiped 
 # Set up a machine with the dotfiles
 
 The dotfiles install as a bare repo (`~/.dotfiles.git`) plus a git worktree whose path is
-`$HOME`. The installer is `install.sh` at the root of the user's own dotfiles repo. Work
-through the steps in order and stop to report anything that fails.
+`$HOME`, with the gityourshtuff framework as a submodule at `~/.local/share/gityourshtuff`
+(pinned to a release tag; it brings shtuff with it). The installer is `install.sh` in the
+framework repo, `rmayobre/gityourshtuff`. Work through the steps in order and stop to report
+anything that fails.
 
 ## 1. Before the installer
 
 - **Which repo?** Ask for the user's own dotfiles repo (`https://github.com/USER/REPO.git`).
-  Not the template, unless they only want to try it out.
+  If they have none yet, the installer's `--new` starts one from the framework's starter files.
+  Never the framework repo itself.
 - **git 2.30+** must work: `git --version`. On macOS, if git is missing or prints an
   `xcrun` error, run `xcode-select --install` and wait for it to finish.
 - **curl** is needed for the one-line install.
@@ -29,15 +32,23 @@ through the steps in order and stop to report anything that fails.
 Show the user the command and let them run it (or run it with their go-ahead):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/USER/REPO/main/install.sh \
+# Their existing dotfiles repo:
+curl -fsSL https://raw.githubusercontent.com/rmayobre/gityourshtuff/main/install.sh \
   | DOTFILES_URL=https://github.com/USER/REPO.git bash
+# No repo yet: start one from the starter files (then create an empty repo for origin):
+curl -fsSL https://raw.githubusercontent.com/rmayobre/gityourshtuff/main/install.sh | bash -s -- --new
 ```
 
 To read it first: download it with `-o install.sh`, `less install.sh`, then
 `DOTFILES_URL=... bash install.sh`. Options: `DOTFILES_GIT` (bare repo location),
-`DOTFILES_REF` (branch), `DOTFILES_EXCLUDE` (repo-only files kept out of `$HOME`).
+`DOTFILES_REF` (branch), `DOTFILES_EXCLUDE` (repo-only files kept out of `$HOME`),
+`GITYOURSHTUFF_VERSION` (the release to pin with `--new`; default the newest).
 
-Then **open a new shell**, or `~/.local/bin` won't be on `PATH` yet.
+If the installer ends by saying the repo was made from the old template, the repo carries
+its own copy of the framework: offer `install.sh --migrate` (see the framework's
+`MIGRATION.md`), which converts it on a new branch.
+
+Then **open a new shell**, or the `dot-*` commands won't be on `PATH` yet.
 
 ## 3. First-run setup
 
@@ -45,10 +56,9 @@ Then **open a new shell**, or `~/.local/bin` won't be on `PATH` yet.
 dot-init
 ```
 
-- On the **first machine** from a new template copy, it asks for the git name and email
+- On the **first machine** of a new repo (`--new`), it asks for the git name and email
   (replacing `Your Name` / `you@example.com` in `~/.gitconfig`) and the repo URL for
-  `origin`, and points the Claude Code marketplace in `~/.claude/settings.json` at that
-  repo. Commit with `--commit` and push.
+  `origin` (an empty repo the user created). Commit with `--commit` and push.
 - On **every later machine** the identity is already in the repo, so `dot-init` keeps it
   and only offers to install the enabled plugins.
 - Without a terminal (a script, a container), pass everything as flags:

@@ -1,0 +1,60 @@
+# >>> gityourshtuff >>>
+# Managed by gityourshtuff: dot-update rewrites everything between these two marker lines to
+# match the framework release you're on. Put your own rules after the closing marker
+# (dot-add does that for you).
+#
+# Whitelist-only: ignore everything, then explicitly allow what is tracked. This repo's
+# worktree is $HOME, so anything not listed must stay untracked.
+*
+
+# Repo metadata
+!/.gitignore
+!/.gitmodules
+
+# ~/.local -- your own commands and the gityourshtuff framework (a submodule that brings
+# shtuff with it). Re-include each level; everything else in .local (other tools' data)
+# stays ignored.
+!/.local/
+/.local/*
+!/.local/bin/
+!/.local/bin/**
+!/.local/share/
+/.local/share/*
+!/.local/share/gityourshtuff
+
+# Shell
+!/.profile
+!/.bash_profile
+!/.bashrc
+!/.zprofile
+!/.zshrc
+
+# Git
+!/.gitconfig
+
+# ~/.config -- allow the directory, then whitelist each app inside it.
+# Directories must be re-included at every level before their contents can be.
+!/.config/
+/.config/*
+!/.config/shell/
+!/.config/shell/**
+# Plugins: the enabled list and your own plugin folders are tracked. plugins.local (per-machine
+# overrides) is deliberately not allowed, so it stays untracked.
+!/.config/dotfiles/
+/.config/dotfiles/*
+!/.config/dotfiles/plugins.list
+!/.config/dotfiles/plugins/
+!/.config/dotfiles/plugins/**
+
+# Claude Code -- only your global instructions and settings. Everything else in ~/.claude
+# (credentials, history, sessions, the plugin cache) stays ignored. Keep tokens out of
+# settings.json: it is tracked.
+!/.claude/
+/.claude/*
+!/.claude/CLAUDE.md
+!/.claude/settings.json
+# <<< gityourshtuff <<<
+
+# Your rules. For another app, for example (or run: dot-add ~/.config/nvim):
+# !/.config/nvim/
+# !/.config/nvim/**

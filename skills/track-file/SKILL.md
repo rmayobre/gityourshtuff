@@ -51,8 +51,12 @@ level must be re-included:
 !/.config/nvim/**
 ```
 
-Under `~/.local`, only `bin/`, `share/dotfiles/` and `share/shtuff` are allowed, so leave
-other tools' data there ignored. Never remove the leading `*`.
+Under `~/.local`, only `bin/` and `share/gityourshtuff` (the framework submodule) are
+allowed, so leave other tools' data there ignored. Never remove the leading `*`.
+
+The rules between `# >>> gityourshtuff >>>` and `# <<< gityourshtuff <<<` belong to the
+framework: `dot-update` rewrites them on every release. Put the user's own rules after the
+closing marker (`dot-add` does).
 
 ## Things to mention
 

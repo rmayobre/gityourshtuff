@@ -6,8 +6,8 @@ description: Check the user's GitYourShtuff dotfiles for secrets before they are
 # Audit the dotfiles for secrets
 
 The dotfiles repo is usually pushed to GitHub, often publicly. A key or token that reaches
-it must be treated as leaked. The template's own checks live in
-`~/.local/share/dotfiles/common.sh`: `is_sensitive` (file names: `.ssh/`, `.aws/`, `.netrc`,
+it must be treated as leaked. The framework's own checks live in
+`~/.local/share/gityourshtuff/lib/common.sh`: `is_sensitive` (file names: `.ssh/`, `.aws/`, `.netrc`,
 `.npmrc`, `.env`, `*.pem`, `*.key`, `.claude.json`, ...) and `SECRET_PATTERN` (private key
 blocks, GitHub, AWS, Slack and Anthropic tokens). Use them, then look further by hand,
 because they only know common formats.
@@ -17,7 +17,7 @@ because they only know common formats.
 Run what fits the moment, and say which checks you ran:
 
 ```sh
-PATTERN="$(bash -c '. ~/.local/share/dotfiles/common.sh >/dev/null 2>&1; printf %s "$SECRET_PATTERN"')"
+PATTERN="$(bash -c '. ~/.local/share/gityourshtuff/lib/common.sh >/dev/null 2>&1; printf %s "$SECRET_PATTERN"')"
 
 git -C ~ diff --cached --name-only                           # staged files
 git -C ~ diff --cached | grep -nE -e "$PATTERN"              # staged content
@@ -59,7 +59,7 @@ isn't tracked, so set it up per machine:
 ```sh
 cat > ~/.dotfiles.git/hooks/pre-commit <<'HOOK'
 #!/usr/bin/env bash
-. "$HOME/.local/share/dotfiles/common.sh" >/dev/null 2>&1 || exit 0
+. "$HOME/.local/share/gityourshtuff/lib/common.sh" >/dev/null 2>&1 || exit 0
 if git diff --cached | grep -qE -e "$SECRET_PATTERN"; then
     echo "pre-commit: the staged changes look like they contain a secret" >&2; exit 1
 fi

@@ -1,11 +1,11 @@
 ---
 name: add-skill
-description: Add, change or remove a Claude Code skill or plugin in the user's GitYourShtuff dotfiles marketplace (skills/ and .claude-plugin/marketplace.json at the repo root), validate it and publish it. Use when the user wants a new skill in their dotfiles, wants to edit one of its skills, or asks how their dotfiles marketplace works.
+description: Add, change or remove a Claude Code skill or plugin in the gityourshtuff marketplace (skills/ and .claude-plugin/marketplace.json at the framework repo's root), or a personal skill kept in the user's dotfiles; validate it and publish it. Use when the user wants a new skill for their dotfiles, wants to edit one of the marketplace's skills, or asks how the dotfiles marketplace works.
 ---
 
 # Add a skill to the dotfiles marketplace
 
-The dotfiles repo doubles as a Claude Code plugin marketplace:
+The gityourshtuff framework repo doubles as a Claude Code plugin marketplace:
 
 ```
 .claude-plugin/marketplace.json   # the catalog: one entry per installable plugin
@@ -14,20 +14,21 @@ skills/NAME/SKILL.md              # one folder per skill, plus any files it need
 
 Each plugin entry has `"source": "./"` and `"strict": false`, and lists the skill folders it
 bundles in `"skills"`. A user installs plugins (groups of skills), not single skills, and
-invokes a skill as `/PLUGIN:SKILL`. `~/.claude/settings.json` registers the marketplace from
-GitHub, so every machine with the dotfiles sees it after a push.
+invokes a skill as `/PLUGIN:SKILL`. `~/.claude/settings.json` (from the starter) registers it from GitHub
+(`rmayobre/gityourshtuff`), so every machine with the dotfiles sees it.
 
 ## Where to edit
 
-`skills/` and `.claude-plugin/` are repo-only: the installer's sparse checkout keeps them out
-of `$HOME`. Edit them in a second worktree of the bare repo:
-
-```sh
-git --git-dir="$HOME/.dotfiles.git" worktree add --detach ~/dotfiles-full main
-cd ~/dotfiles-full
-```
-
-(If the repo is a normal clone elsewhere, such as the template's own repo, work there.)
+- **A skill every gityourshtuff user should have:** edit `skills/` and `.claude-plugin/` in a
+  normal clone of the framework repo (upstream, or the user's fork of it) and open a pull
+  request there. Never edit `~/.local/share/gityourshtuff`: it is a pinned submodule that
+  `dot-update` replaces.
+- **A skill only this user wants:** make it a personal Claude Code skill in
+  `~/.claude/skills/NAME/SKILL.md` and track it with `dot-add ~/.claude/skills/NAME`, so it
+  reaches their other machines. It needs no marketplace entry; skip steps 4 and 5 below.
+- An old template copy may still carry its own `skills/` and `.claude-plugin/` (repo-only:
+  the installer's sparse checkout keeps them out of `$HOME`). Edit those in a second worktree,
+  `git --git-dir="$HOME/.dotfiles.git" worktree add --detach ~/dotfiles-full main`.
 
 ## Add a skill
 
@@ -50,7 +51,7 @@ cd ~/dotfiles-full
    (only the user can run it), `allowed-tools` and `argument-hint`. Check the current list
    at https://code.claude.com/docs/en/skills before using one.
 3. **Point to real files, not copies.** Skills run in any project, so refer to the user's
-   dotfiles by path (`~/.config/dotfiles/plugins/_template/`, `~/.local/share/shtuff/lib/`)
+   dotfiles by path (`~/.local/share/gityourshtuff/plugins/_template/`, `~/.local/share/gityourshtuff/shtuff/lib/`)
    instead of pasting their contents, which would go stale.
 4. **Add it to a plugin** in `.claude-plugin/marketplace.json`: append `"./skills/NAME"` to
    an existing entry's `skills`, or add an entry:

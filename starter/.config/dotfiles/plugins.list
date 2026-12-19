@@ -1,0 +1,16 @@
+# Plugins to enable on every machine, one name per line: a folder in plugins/ next to this
+# file (yours), or one that ships with gityourshtuff. One of yours with the same name as a
+# shipped plugin replaces it. Blank lines and "#" comments are ignored. Order is the order
+# they run in.
+#
+# dot-init installs the ones that aren't installed yet; dot-update updates the ones that are.
+# To change this on one machine only, create plugins.local next to this file (it is
+# git-ignored): "name" adds a plugin there, "-name" turns off one listed here.
+#
+# Create a plugin with: dot-plugin new NAME   (see all of them with: dot-plugin list)
+#
+# Plugins that ship with gityourshtuff (uncomment to enable; read them first in
+# ~/.local/share/gityourshtuff/plugins/):
+# flutter          Flutter SDK (with Dart) in ~/.local/share/flutter
+# docker           Docker Engine (Linux) or Docker Desktop via Homebrew (macOS); needs sudo
+# nvidia-drivers   NVIDIA proprietary driver on Ubuntu, Debian or Arch; needs sudo; reboot after

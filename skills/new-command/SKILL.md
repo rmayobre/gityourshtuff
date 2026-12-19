@@ -1,14 +1,18 @@
 ---
 name: new-command
-description: Add a new dot-* command to the user's GitYourShtuff dotfiles (~/.local/bin/dot-NAME), following the template's conventions - common.sh, shtuff 2 logging and prompts, a usage header, macOS portability. Use when the user wants a new dotfiles command or script in ~/.local/bin, or asks to turn a shell snippet into one.
+description: Add a new command to the user's GitYourShtuff dotfiles (~/.local/bin/NAME), following the framework's conventions - common.sh, shtuff 2 logging and prompts, a usage header, macOS portability. Use when the user wants a new dotfiles command or script in ~/.local/bin, or asks to turn a shell snippet into one.
 ---
 
-# Add a dot-* command
+# Add a command
 
-Commands live in `~/.local/bin/` and are already allowed by the whitelist
-(`!/.local/bin/**`), so a new file there only needs `git add`. They are named `dot-NAME` so
-they never clash with shtuff's own functions (`install`, `update`, `copy`, `delete`, ...).
-Read one or two existing commands first (`dot-backup` is a good model) and match them.
+The user's own commands live in `~/.local/bin/` and are already allowed by the whitelist
+(`!/.local/bin/**`), so a new file there only needs `git add`. The framework's `dot-*`
+commands live in `~/.local/share/gityourshtuff/bin/`, which comes after `~/.local/bin` on
+`PATH`: a command of the user's with the same name hides the framework's. So give new
+commands a prefix of the user's own (`my-NAME`, their initials), not `dot-`, which a later
+framework release may use. Never edit files under `~/.local/share/gityourshtuff`; `dot-update`
+replaces them. Read one or two of the framework's commands first (`dot-backup` is a good
+model) and match them.
 
 ## The shape of a command
 
@@ -16,7 +20,7 @@ Read one or two existing commands first (`dot-backup` is a good model) and match
 #!/usr/bin/env bash
 # One line on what the command does, then a sentence or two of detail.
 #
-# Usage: dot-NAME [--dry-run] [--yes] ARG...
+# Usage: my-NAME [--dry-run] [--yes] ARG...
 #
 #   --dry-run  Show what would change and stop.
 #   --yes      Don't ask before changing anything.
@@ -24,7 +28,7 @@ Read one or two existing commands first (`dot-backup` is a good model) and match
 # Anything else a user needs to know: where files go, which variables it reads.
 set -euo pipefail
 
-source "$(dirname "${BASH_SOURCE[0]}")/../share/dotfiles/common.sh"
+source "${GITYOURSHTUFF_HOME:-$HOME/.local/share/gityourshtuff}/lib/common.sh"
 
 DRY=false; YES=false; ARGS=()
 while [ $# -gt 0 ]; do
@@ -49,7 +53,7 @@ the header grows.
 
 ## Rules
 
-- **Always source `common.sh`.** It loads shtuff 2 from the submodule, turns on terminal
+- **Always source `common.sh`.** It loads shtuff 2 from the framework, turns on terminal
   logging (`SHTUFF_LOG_TERMINAL=on`) and adds the repo helpers: `repo_root`,
   `has_tracked_changes`, `latest_stable_tag`, `run_monitored`, the backup helpers
   (`backup_root`, `snapshot_dotfiles`, `restore_snapshot`), the secret checks
@@ -81,10 +85,12 @@ the header grows.
 
 ## Finish
 
-1. `chmod +x ~/.local/bin/dot-NAME`
-2. Run it: `dot-NAME --help`, a dry run, then a real run on something harmless. Also try it
-   with no terminal (`dot-NAME </dev/null`) if it prompts.
-3. `shellcheck ~/.local/bin/dot-NAME` and `bash -n` if ShellCheck is installed.
-4. Add a line for it to the README's command list, and to the docs if the user keeps
-   them (the repo's `docs` branch).
-5. `git -C ~ add .local/bin/dot-NAME` and commit when the user agrees.
+1. `chmod +x ~/.local/bin/my-NAME`
+2. Run it: `my-NAME --help`, a dry run, then a real run on something harmless. Also try it
+   with no terminal (`my-NAME </dev/null`) if it prompts.
+3. `shellcheck ~/.local/bin/my-NAME` and `bash -n` if ShellCheck is installed.
+4. `git -C ~ add .local/bin/my-NAME` and commit when the user agrees.
+
+A command every gityourshtuff user should have belongs in the framework instead: a pull
+request to the framework repo, with a `dot-` name, its line in the framework's README and a
+docs page on its `docs` branch.
