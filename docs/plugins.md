@@ -11,8 +11,11 @@ the installed ones up to date.
 
 ## How a plugin looks
 
-A plugin is a folder in `~/.config/dotfiles/plugins/NAME/` with one executable per hook. Each
-hook runs as its own process, in the plugin's folder, with standard input closed.
+A plugin is a folder with one executable per hook: yours in `~/.config/dotfiles/plugins/NAME/`,
+and the ones that ship with the framework in `~/.local/share/gityourshtuff/plugins/NAME/`. The
+runner looks in your folder first, so a plugin of yours with a shipped plugin's name replaces it
+whole; `dot-plugin list` shows which is which. Each hook runs as its own process, in the plugin's
+folder, with standard input closed.
 
 | Hook | When it runs | Required |
 |------|--------------|----------|
@@ -38,15 +41,19 @@ Two optional extras sit next to the hooks:
 ## Creating one
 
 ```bash
-dot-plugin new flutter      # copies plugins/_template to plugins/flutter
+dot-plugin new mytool       # copies the framework's plugins/_template to ~/.config/dotfiles/plugins/mytool
 ```
 
 Edit `installed` and `init` (the template documents each hook's environment and exit codes),
 then enable it by adding its name to `~/.config/dotfiles/plugins.list`:
 
 ```text
-flutter
+mytool
 ```
+
+To change a shipped plugin, copy its folder from `~/.local/share/gityourshtuff/plugins/` to
+`~/.config/dotfiles/plugins/` and edit the copy; don't edit the framework's, which
+`dot-update` replaces.
 
 Try it with `dot-plugin run init flutter`, or let `dot-init` run it. A new plugin's `installed`
 ends with `exit 1` until you replace it with a real check.
@@ -91,7 +98,9 @@ CI) it only installs when you pass `--yes`.
 
 ## Example plugins
 
-Three ship with the template, disabled. Read them before enabling; they are meant to be edited.
+Three ship with the framework, disabled. Enable one by adding its name to `plugins.list`; it then
+updates with the framework. Read them before enabling, and copy one into your own plugins folder
+to change it.
 
 | Plugin | Does | Notes |
 |--------|------|-------|

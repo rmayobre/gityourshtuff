@@ -41,16 +41,16 @@ If you already have a `~/.bash_profile`, the installer moves it to
 
 ## Homebrew and PATH
 
-`~/.config/shell/env.sh` loads Homebrew when it is installed, whether it lives in
-`/opt/homebrew` (Apple Silicon) or `/usr/local` (Intel). It then adds `~/.local/bin` to `PATH`
-once, even if the file is sourced more than once. Nothing happens if Homebrew isn't installed.
+The framework's `shell/env.sh` loads Homebrew when it is installed, whether it lives in
+`/opt/homebrew` (Apple Silicon) or `/usr/local` (Intel). It then adds `~/.local/bin` and the
+`dot-*` commands to `PATH` once, even if the file is sourced more than once. Nothing happens if Homebrew isn't installed.
 
 ## Script compatibility
 
 macOS ships bash 3.2 and BSD versions of `sed`, `date` and friends. The installer and the shell
 startup files avoid bash 4+ features and GNU-only flags so they run on the stock shell.
 
-The `dot-*` commands in `~/.local/bin` load shtuff 2, which runs on macOS's stock bash 3.2 as
+The `dot-*` commands load shtuff 2, which runs on macOS's stock bash 3.2 as
 well: on a bash older than 4.2 it uses its basic POSIX flavor and notes that in its log. The
 commands are tested on bash 3.2.57, the version macOS ships, so you don't need a newer bash
 from Homebrew. When you write your own scripts for this layout:
