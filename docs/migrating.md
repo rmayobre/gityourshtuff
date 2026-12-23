@@ -39,6 +39,10 @@ merge. It adds the framework at its newest release (or `GITYOURSHTUFF_VERSION`),
 - **Points the Claude Code marketplace** in `.claude/settings.json` back at the framework repo,
   where the skills live now.
 - **Commits** the result and lists what to look at.
+- **Cleans up what the template leaves behind:** the old `~/.local/share/shtuff` folder and its
+  git data in `~/.dotfiles.git`, untracked copies of the template's repo-only files in your home
+  that you never changed (a `~/README.md` of your own stays), and the sparse checkout that hid
+  them, once none is left in your repo.
 
 A file counts as unchanged when it is byte for byte one of the versions the template ever had,
 so this works whether you used "Use this template" or a fork.
@@ -49,8 +53,8 @@ so this works whether you used "Use this template" or a fork.
 2. Open a new shell (the old one still has the old `PATH`) and run `dot-doctor`.
 3. Keep it: `git checkout main && git merge gityourshtuff-migration && git push`. Or drop it:
    `git checkout main && git branch -D gityourshtuff-migration`.
-4. On your other machines, run `dot-update` (the old one is fine: it pulls and checks out the new
-   submodule), open a new shell, and remove the leftover `~/.local/share/shtuff` folder.
+4. On your other machines, run `dot-update` twice: the old one pulls the change in and checks out
+   the new submodule, and the new one does the same cleanup there. Then open a new shell.
 
 Nothing is lost along the way. Every file as it was is in the `before-migrate` backup
 (`dot-restore --list`) and on your main branch until you merge.

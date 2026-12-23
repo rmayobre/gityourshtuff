@@ -88,5 +88,8 @@ the notice). Delete that folder to check again in the next terminal.
   framework, keep the newer tag. The `machines:sync-machines` skill helps with this and with
   settings that must differ between machines ([Claude Code](claude-code.md)).
 - `dot-update --latest` is gone: taking patch releases is now the default.
+- After a repo made from the old template is migrated, `dot-update` also removes what the
+  template left on this machine: the old `~/.local/share/shtuff` folder and its git data,
+  untouched template files, and the sparse checkout that hid them.
 - A repo made from the old template has no framework submodule yet, and `dot-update` says so.
   See [Moving from the template](migrating.md).
