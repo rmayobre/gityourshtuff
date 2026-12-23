@@ -131,6 +131,7 @@ if [ -s "$changed" ]; then
 fi
 
 if [ -n "$plugin_names" ]; then
+    # shellcheck disable=SC2034 # read by the restore hooks run_plugins starts
     PLUGIN_BACKUP_ROOT="$SRC/$PLUGIN_DATA_DIR"
     # shellcheck disable=SC2086
     run_plugins restore $plugin_names

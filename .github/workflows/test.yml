@@ -1,0 +1,89 @@
+# Tests the framework on every push to main and every pull request: ShellCheck and the plugin
+# marketplace, then the sandbox run-through (tests/sandbox.sh) on Linux with a current bash,
+# on Linux with bash 3.2 (the oldest bash the commands support), and on macOS with its stock
+# bash 3.2 and BSD tools. Nothing outside a temporary folder is changed.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zsh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+      - name: ShellCheck
+        run: shellcheck --version && sh tests/lint.sh
+      - name: zsh syntax
+        run: zsh -n starter/.zshrc starter/.zprofile
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate the plugin marketplace
+        run: npx --yes @anthropic-ai/claude-code plugin validate .
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the migration test starts from the last template commit
+      - name: Install zsh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+      - name: Sandbox (bash, zsh, dash)
+        run: sh tests/sandbox.sh
+
+  bash-3-2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Get bash 3.2
+        # macOS's stock bash. The official image's binary is built against musl, so it runs
+        # through the musl loader copied with it.
+        run: |
+          b="$RUNNER_TEMP/bash32"
+          mkdir -p "$b/bin"
+          id="$(docker create bash:3.2)"
+          docker cp "$id:/usr/local/bin/bash" "$b/bash"
+          docker cp -L "$id:/lib/ld-musl-x86_64.so.1" "$b/ld-musl"
+          docker cp -L "$id:/usr/lib/libncursesw.so.6" "$b/libncursesw.so.6"
+          docker rm "$id" >/dev/null
+          printf '#!/bin/sh\nexec "%s/ld-musl" --library-path "%s" "%s/bash" "$@"\n' "$b" "$b" "$b" >"$b/bin/bash"
+          chmod +x "$b/bin/bash"
+          echo "$b/bin" >>"$GITHUB_PATH"
+      - name: Sandbox (bash 3.2)
+        run: |
+          bash -c 'echo "$BASH_VERSION"' | grep -q '^3\.2\.' || { echo "bash 3.2 isn't first on PATH" >&2; exit 1; }
+          SANDBOX_SHELLS=bash sh tests/sandbox.sh
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Use the stock bash
+        # The runner image may put a newer Homebrew bash first on PATH; users' Macs have
+        # /bin/bash 3.2.
+        run: |
+          mkdir -p "$RUNNER_TEMP/stock"
+          ln -s /bin/bash "$RUNNER_TEMP/stock/bash"
+          echo "$RUNNER_TEMP/stock" >>"$GITHUB_PATH"
+      - name: Sandbox (bash 3.2, zsh, BSD tools)
+        run: |
+          bash -c 'echo "$BASH_VERSION"' | grep -q '^3\.2\.' || { echo "bash 3.2 isn't first on PATH" >&2; exit 1; }
+          SANDBOX_SHELLS="bash zsh sh" sh tests/sandbox.sh

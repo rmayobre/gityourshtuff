@@ -20,6 +20,7 @@ if [ -n "${BASH_VERSION:-}" ] && [ -r /etc/bashrc ]; then . /etc/bashrc; fi
 . "$GITYOURSHTUFF_HOME/shell/functions.sh"
 
 for _gys_f in aliases functions; do
+    # shellcheck disable=SC1090 # the user's own files
     if [ -r "$HOME/.config/shell/$_gys_f.sh" ]; then . "$HOME/.config/shell/$_gys_f.sh"; fi
 done
 unset _gys_f

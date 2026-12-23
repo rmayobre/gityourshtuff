@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Globals are set and read across common.sh, this file and the commands that source them.
+# shellcheck disable=SC2034,SC2154
 # Plugin runner for the dot-* commands. Sourced by common.sh; don't source it directly.
 #
 # A plugin is a folder holding one executable per hook (installed, init, update, ...), found
@@ -307,17 +309,17 @@ run_plugins() {
 # return in DEST/.plugin-data/NAME/ (DEST is a snapshot made by snapshot_dotfiles). Plugins that
 # stored nothing leave no folder, and the manifest gets a "plugins:" line naming the others.
 backup_plugins() {
-    local dest="$1" d names=""
+    local dest="$1" d stored=""
     PLUGIN_BACKUP_ROOT="$dest/$PLUGIN_DATA_DIR"
     mkdir -p "$PLUGIN_BACKUP_ROOT"
     run_plugins backup
     for d in "$PLUGIN_BACKUP_ROOT"/*/; do
         [ -d "$d" ] || continue
-        rmdir "$d" 2>/dev/null || names="$names $(basename "$d")"
+        rmdir "$d" 2>/dev/null || stored="$stored $(basename "$d")"
     done
     rmdir "$PLUGIN_BACKUP_ROOT" 2>/dev/null || true
-    if [ -n "$names" ] && [ -f "$dest/MANIFEST.txt" ]; then
-        printf 'plugins:    %s\n' "${names# }" >>"$dest/MANIFEST.txt"
+    if [ -n "$stored" ] && [ -f "$dest/MANIFEST.txt" ]; then
+        printf 'plugins:    %s\n' "${stored# }" >>"$dest/MANIFEST.txt"
     fi
     return 0
 }

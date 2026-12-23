@@ -29,6 +29,7 @@ user's repo (see "The contract").
 | `plugins/` | `_template/` documents each hook's environment (`DOT_*`) and exit-code contract; shipped plugins (`flutter`, `docker`, `nvidia-drivers`), disabled until a user lists them. Users' own plugins are in `~/.config/dotfiles/plugins/NAME/`; the runner looks there first, so one of theirs replaces a shipped one by name. One executable per hook: `installed` and `init` (required), `update`, `backup`, `restore`, `check`, `uninstall`. `plugins.list` (in the user's repo) enables them; `plugins.local` (per-machine, git-ignored) adds or removes names. `dot-plugin` lists, creates (`new`, into the user's folder) and runs plugins; `dot-init` runs `init` (after a confirmation), `dot-update` runs `update`, `dot-backup` runs `backup` (data lands in the snapshot's `.plugin-data/NAME/`, which the file restore skips and which is secret-scanned), `dot-restore` runs `restore`, `dot-doctor` shows each installed plugin's `check` output and `dot-uninstall --remove-plugins` (opt-in) runs `uninstall`, each in its own process, with no timeout, so a failing plugin is reported without stopping the command. An empty `needs-sudo` file makes the runner ask for the sudo password up front (hooks then use `sudo -n`); an optional `env.sh` is sourced by `shell/env.sh`, so keep it POSIX, fast and guarded. |
 | `starter/` | The files a new dotfiles repo starts from (`install.sh --new` copies them): short rc files that source `shell/rc.sh` / `shell/env.sh`, `.config/shell/*.sh`, `.config/dotfiles/plugins.list`, `.gitconfig` (placeholders `Your Name`, `you@example.com`: `dot-init` replaces them and `dot-doctor` warns while they remain, so keep those exact strings), `.claude/CLAUDE.md` and `.claude/settings.json` (registers this repo's marketplace, `extraKnownMarketplaces.dotfiles`, GitHub source `rmayobre/gityourshtuff`), and `.gitignore`, whose `# >>> gityourshtuff >>>` ... `# <<< gityourshtuff <<<` block is the one `dot-update` writes into users' repos. |
 | `install.sh` | Remote-runnable installer, self-contained (runs before shtuff exists). Default: clone the user's repo bare, worktree at `$HOME`, back up conflicts, check out with submodules. `--new`: build a first commit from `starter/` with the framework pinned to the newest release (or `GITYOURSHTUFF_VERSION`). `--migrate`: on a new branch, add the framework to an old template copy and run `dot-migrate`. A sparse checkout (`DOTFILES_EXCLUDE`) keeps an old copy's repo-only root files (`README.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `install.sh`, `.claude-plugin`, `skills`) out of `$HOME`; it writes the patterns file itself (`sparse-checkout set --no-cone` needs git 2.35, the installer supports 2.30) and sets `sparse.expectFilesOutsideOfPatterns`. |
+| `tests/` | `lint.sh` (ShellCheck) and `sandbox.sh` (the end-to-end run-through); see "Testing". CI runs both. |
 | `MIGRATION.md` | What each release changes for users, newest first, under `## Unreleased` until tagged. Any change that needs a step in users' repos adds an entry and makes the release a minor or major one. |
 | `README.md` | Install instructions and the user-facing overview. |
 | `.claude-plugin/marketplace.json`, `skills/` | The repo is a Claude Code plugin marketplace named `dotfiles`. `skills/NAME/SKILL.md` holds one skill per folder; each marketplace entry (`dotfiles`, `machines`, `dot-plugins`, `shtuff`, `marketplace`, `release`) has `"source": "./"`, `"strict": false` and lists its skill folders, and carries no `version` (every commit updates). Skills refer to files by path (`~/.local/share/gityourshtuff/plugins/_template/`, `~/.local/share/gityourshtuff/shtuff/lib/`) rather than copying them; when a command, hook contract or convention changes, update the skill that describes it. Check with `claude plugin validate .`. |
@@ -52,12 +53,26 @@ unattended, so a patch must only fix things.
 
 ## Testing
 
-There is no CI on `main`. Test in a sandbox: `git clone --bare . /tmp/t/fw.git`, tag a
-commit there `v1.0.0`, set `GIT_CONFIG_GLOBAL` to a file with `protocol.file.allow=always`
-and a user identity, then `HOME=/tmp/t/home GITYOURSHTUFF_URL=/tmp/t/fw.git bash install.sh
---new` and run the commands with `HOME` and `PATH` pointed there. Add a `v1.0.1` and a
-`v1.1.0` to test `dot-update`; install `origin/main` from before the framework layout and run
-`install.sh --migrate` to test `dot-migrate`.
+Run both before committing, and show the results:
+
+- `sh tests/lint.sh`: ShellCheck at severity warning on every shell file, in the dialect it
+  runs in (bash for commands, libraries, the installer and plugin hooks; POSIX sh for what
+  shells source and for the tests). Disable a rule only inline, with the reason. Also
+  `zsh -n starter/.zshrc starter/.zprofile` and `claude plugin validate .`.
+- `sh tests/sandbox.sh [--keep]`: the end-to-end run-through in a temporary folder (safe on a
+  development machine). It tags this repo's committed HEAD as `v1.0.0` in a local copy, adds a
+  `v1.0.1` and a `v1.1.0`, and with `HOME` pointed at fresh folders tests a new install, the
+  startup files in bash, zsh and dash, the once-a-day update notice, `dot-init`, `dot-add`,
+  `dot-plugin`, backup and restore, `dot-update`, `dot-doctor`, a second machine, migrating the
+  last template commit (and the cleanup on another machine) and `dot-uninstall`. It needs the
+  full history and GitHub (shtuff is fetched from its usual URL). Uncommitted changes aren't
+  tested: commit first. Put an older bash first on `PATH` to test it; the commands run with it.
+  When a command, flag or behaviour changes, change or add its check here.
+
+CI (`.github/workflows/test.yml`, on pushes to `main` and pull requests) runs the lint job,
+then the sandbox on Linux, on Linux with bash 3.2 (copied from the `bash:3.2` image), and on
+macOS with its stock bash 3.2 and BSD tools. macOS CI doesn't open a real Terminal login, so
+check a change to the login files (`.bash_profile`, `.zprofile`, `.profile`) on a Mac by hand.
 
 ## Branches
 

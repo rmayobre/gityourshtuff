@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Its globals (FRAMEWORK_PATH, SECRET_PATTERN, ...) are for the commands that source it.
+# shellcheck disable=SC2034
 # Shared setup and git helpers for the dot-* commands. Source it; don't execute it. The
 # framework's own commands do:
 #   source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
