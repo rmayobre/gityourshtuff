@@ -18,7 +18,8 @@
 #   --strict     Exit 1 if a plugin failed to update (otherwise it is only reported).
 #
 # The framework is only ever moved to release tags (vX.Y.Z), never to a branch or a commit.
-# When it moves, the managed block of your .gitignore is refreshed to match the new release,
+# It also removes what a repo made from the old template leaves behind after a migration (see
+# clean_template_leftovers in lib/common.sh). When it moves, the managed block of your .gitignore is refreshed to match the new release,
 # and both are committed as "Update gityourshtuff to vX.Y.Z" (push it yourself). Shells
 # opened after that use the new release.
 #
@@ -94,6 +95,10 @@ fi
 
 git submodule sync --recursive >/dev/null
 run_monitored "Syncing submodules" git submodule update --init --recursive || exit 1
+
+# A repo migrated from the old template on another machine leaves the old shtuff folder and
+# such behind here; clear them (only what is unmistakably the template's).
+clean_template_leftovers
 
 # --- the framework ------------------------------------------------------------------------
 FW="$FRAMEWORK_PATH"

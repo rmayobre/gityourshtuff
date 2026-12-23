@@ -185,6 +185,67 @@ hide_repo_only_files() {
     exposed_repo_only_paths | (cd "$root" && xargs -0 git update-index --skip-worktree --)
 }
 
+# template_blobs PATH: every blob the old template (this repo's history before it became a
+# framework) ever had at PATH, one per line. Empty when that history isn't in the clone.
+template_blobs() {
+    git -C "$GITYOURSHTUFF_HOME" log --all --format= --raw --no-abbrev --no-renames -- "$1" 2>/dev/null \
+        | awk '{ print $4 }' | grep -v '^0*$' | sort -u
+}
+
+# Old template copies carried these at the repo root; the installer's sparse checkout kept them
+# out of $HOME.
+TEMPLATE_REPO_ONLY="README.md LICENSE AGENTS.md CLAUDE.md install.sh .claude-plugin skills"
+
+# clean_template_leftovers: remove what a repo made from the old template leaves behind once it
+# uses the framework as a dependency (dot-migrate on the machine that migrates, dot-update on
+# the others). Each step only touches what is unmistakably the template's:
+#   - ~/.local/share/shtuff, the old shtuff submodule's folder, once the repo no longer has it;
+#   - its git data, the "modules/.shtuff" folder of the bare repo;
+#   - the sparse checkout that hid the template's repo-only files, once none is tracked;
+#   - copies of those repo-only files in $HOME that are untracked and byte for byte a version
+#     the template had (a README of your own is kept).
+# Prints what it removed; never fails the caller.
+clean_template_leftovers() {
+    local root old moddir entry f rel blob tracked_any=false
+    root="$(repo_root)" || return 0
+
+    old="$root/.local/share/shtuff"
+    if [ -d "$old" ] && [ "$(git -C "$root" ls-files -s -- .local/share/shtuff | awk '{ print $1 }')" != 160000 ] \
+        && { [ -e "$old/shtuff" ] || [ -e "$old/shtuff.sh" ]; }; then
+        rm -rf "${old:?}" && info "Removed the old shtuff folder $old (the framework brings shtuff now)"
+    fi
+
+    moddir="$(git -C "$root" rev-parse --git-path modules/.shtuff 2>/dev/null || true)"
+    case "$moddir" in /*) ;; ?*) moddir="$root/$moddir" ;; esac
+    if [ -n "$moddir" ] && [ -d "$moddir" ] \
+        && ! git config --file "$root/.gitmodules" --get submodule..shtuff.path >/dev/null 2>&1; then
+        rm -rf "${moddir:?}" && info "Removed the old shtuff submodule's git data ($moddir)"
+    fi
+
+    for entry in $TEMPLATE_REPO_ONLY; do
+        [ -z "$(git -C "$root" ls-files -- "$entry")" ] || { tracked_any=true; continue; }
+        [ -e "$root/$entry" ] || continue
+        # Untracked copies that are exactly the template's go; anything else is yours and stays.
+        while IFS= read -r -d '' f; do
+            rel="${f#"$root"/}"
+            blob="$(git hash-object -- "$f" 2>/dev/null)" || continue
+            template_blobs "$rel" | grep -qx "$blob" || continue
+            rm -f -- "$f" && info "Removed the template's leftover $rel"
+        done < <(find "$root/$entry" -type f -print0 2>/dev/null)
+        [ ! -d "$root/$entry" ] || find "$root/$entry" -depth -type d -empty -exec rmdir {} \; 2>/dev/null || true
+    done
+
+    if [ "$(git -C "$root" config --get core.sparseCheckout 2>/dev/null)" = true ] && ! $tracked_any; then
+        f="$(git -C "$root" rev-parse --git-path info/sparse-checkout)"
+        case "$f" in /*) ;; *) f="$root/$f" ;; esac
+        git -C "$root" config --unset core.sparseCheckout || true
+        git -C "$root" config --unset sparse.expectFilesOutsideOfPatterns 2>/dev/null || true
+        rm -f "$f"
+        info "Turned off the sparse checkout that hid the template's files (none are left in your repo)"
+    fi
+    return 0
+}
+
 # list_dotfiles OUTFILE: write the NUL-separated paths that make up your current dotfiles
 # state: tracked files plus new files the whitelist allows, as they are on disk now (so
 # uncommitted edits count). Skips deleted files, repo-only paths (a ~/README.md there is your

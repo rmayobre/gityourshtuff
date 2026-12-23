@@ -90,3 +90,8 @@ New terminals check for a release at most once a day, in the background, and pri
 when there is one, at most once a day. `GITYOURSHTUFF_UPDATE_CHECK=off` in
 `~/.config/shell/env.sh` turns that off. If a machine shows the submodule as changed after an
 update, `git -C ~ submodule update --init --recursive` puts it back.
+
+After a repo made from the old template is migrated (`install.sh --migrate` on one machine),
+each other machine needs `dot-update` twice: the old command pulls the change in, then the
+new one removes what the template left there (the old `~/.local/share/shtuff` folder, its git
+data, untouched template files, the sparse checkout that hid them).

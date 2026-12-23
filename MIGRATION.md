@@ -50,9 +50,13 @@ runs `dot-migrate`, which takes a `before-migrate` backup and then:
 - rewrites your shell files as the starter's, keeping the lines you added (merged in place,
   or at the end under a comment to check);
 - rebuilds `.gitignore` as the framework's block plus your own rules;
-- commits the result and lists what to look at.
+- commits the result and lists what to look at;
+- cleans up what the template leaves behind: the old `~/.local/share/shtuff` folder and its
+  git data in the bare repo, untracked copies of the template's repo-only files in your home
+  that you never changed (your own `~/README.md` stays), and the sparse checkout that hid
+  them, once none is left in the repo.
 
 Open a new shell, run `dot-doctor`, look over the commit, then merge the branch into your
-main branch and push. On your other machines, run `dot-update` (the old one works), open a
-new shell, and remove the leftover `~/.local/share/shtuff` folder. Nothing is lost: every
-file as it was is in the backup and on your old branch.
+main branch and push. On your other machines, run `dot-update` twice: the old one pulls the
+change in, and the new one does the same cleanup there. Then open a new shell. Nothing is
+lost: every file as it was is in the backup and on your old branch.

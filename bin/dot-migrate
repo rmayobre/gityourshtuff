@@ -38,7 +38,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --from) [ $# -ge 2 ] || { error "--from needs a branch"; exit 1; }; FROM="$2"; shift ;;
         --no-commit) COMMIT=false ;;
-        -h|--help) sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) error "unknown option: $1 (try --help)"; exit 1 ;;
     esac
     shift
@@ -65,12 +65,6 @@ info "Your files as they were: $SAFETY"
 
 KEPT=()      # things left for you to look at
 CHANGED=()   # paths written (to stage)
-
-# template_blobs PATH: every blob the template ever had at PATH, one per line.
-template_blobs() {
-    git -C "$GITYOURSHTUFF_HOME" log --all --format= --raw --no-abbrev --no-renames -- "$1" \
-        | awk '{ print $4 }' | grep -v '^0*$' | sort -u
-}
 
 # is_pristine PATH: succeeds if your committed PATH is byte for byte a version the template had.
 is_pristine() {
@@ -112,7 +106,6 @@ done < <(git ls-files -z -- .local/bin)
 
 if [ "$(git ls-files -s -- .local/share/shtuff | awk '{ print $1 }')" = 160000 ]; then
     git rm -q -- .local/share/shtuff
-    rm -rf "${ROOT:?}/.local/share/shtuff"
     info "Removed your shtuff submodule; the framework brings shtuff now"
 fi
 
@@ -234,6 +227,10 @@ else
     info "Changes staged on $branch; commit them when you're happy"
 fi
 
+# The old shtuff folder, its git data, untouched template copies in your home, and the sparse
+# checkout that hid them, once nothing needs them.
+clean_template_leftovers
+
 if [ "${#KEPT[@]}" -gt 0 ]; then
     warn "Worth a look:"
     for k in "${KEPT[@]}"; do printf '        %s\n' "$k"; done
@@ -247,4 +244,5 @@ if [ -n "$FROM" ] && [ "$FROM" != "$branch" ]; then
 else
     info "  3. Push it: git -C ~ push"
 fi
-info "  On your other machines, run dot-update (the old one is fine), then open a new shell."
+info "  On your other machines, run dot-update twice (the old one pulls this in, the new one cleans"
+info "  up what the template left behind), then open a new shell."
