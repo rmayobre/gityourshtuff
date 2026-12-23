@@ -31,7 +31,8 @@ if [ "${GITYOURSHTUFF_UPDATE_CHECK:-on}" != off ] && [ -t 2 ] \
         # Mark the day first, so terminals opened while the check runs don't start another.
         printf '%s\n' "$_gys_today" >"$_gys_state/checked"
         # ( ... & ) detaches it from this shell: no job number, no "Done" line, no waiting.
-        ( sh "${GITYOURSHTUFF_HOME:-$HOME/.local/share/gityourshtuff}/lib/check-update.sh" \
+        # Ignoring HUP keeps it running when the terminal closes before it finishes.
+        ( trap '' HUP; sh "${GITYOURSHTUFF_HOME:-$HOME/.local/share/gityourshtuff}/lib/check-update.sh" \
             </dev/null >/dev/null 2>&1 & )
     fi
     unset _gys_state _gys_today _gys_last _gys_msg
