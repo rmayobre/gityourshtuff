@@ -6,7 +6,7 @@ sidebar_position: 8
 # Backup and restore
 
 `dot-backup` takes a snapshot of your current dotfiles, and `dot-restore` puts one back. Both
-live in `~/.local/bin`, so they're on your `PATH` once a new shell has loaded `env.sh`.
+come with the framework, so they're on your `PATH` once a new shell has loaded its `shell/env.sh`.
 
 ## Back up
 
@@ -27,7 +27,7 @@ A backup contains:
   is dropped and reported
 
 A backup does not contain files the whitelist ignores (`~/.ssh`, `~/Documents`, other tools'
-config) or files you deleted. Submodules, such as shtuff, aren't copied. The manifest records the
+config) or files you deleted. Submodules, such as the framework, aren't copied. The manifest records the
 commit they were at, and `git submodule update --init` recovers them.
 
 Labels may contain letters, digits, `.`, `_` and `-`.
