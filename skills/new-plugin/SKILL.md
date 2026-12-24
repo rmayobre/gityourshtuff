@@ -8,9 +8,12 @@ description: Create a new dotfiles plugin in the user's GitYourShtuff setup - a 
 A plugin installs and maintains software the dotfiles can't hold themselves. It is a folder
 `~/.config/dotfiles/plugins/NAME/` with one executable per hook. The contract for every hook
 (when it runs, exit codes, environment) is written at the top of each file in
-`~/.config/dotfiles/plugins/_template/`. **Read the template files before writing hooks**,
-and look at the shipped examples (`flutter` for a user-level SDK, `docker` for per-OS hooks
-with sudo, `nvidia-drivers` for a Linux-only system package).
+`~/.local/share/gityourshtuff/plugins/_template/`. **Read the template files before writing hooks**,
+and look at the shipped examples in `~/.local/share/gityourshtuff/plugins/` (`flutter` for a
+user-level SDK, `docker` for per-OS hooks with sudo, `nvidia-drivers` for a Linux-only system
+package). `dot-plugin new NAME` copies the template into `~/.config/dotfiles/plugins/NAME/`.
+A plugin every gityourshtuff user could use belongs in the framework repo's `plugins/`
+instead (a pull request there).
 
 ## Hooks
 

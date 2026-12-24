@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# Update your dotfiles: pull your repo, then move the gityourshtuff framework to its newest
+# patch release.
+#
+# Usage: dot-update [--upgrade [vX.Y.Z]] [--no-commit] [--no-backup] [--no-plugins] [--strict]
+#
+#   (no flags)   Pull your repo's latest changes, sync submodules to the commits your repo
+#                pins, then move the framework to the newest patch release of the version
+#                you're on (vX.Y.Z with the same X.Y). Patch releases only fix things. A newer
+#                minor or major release is reported, not taken.
+#   --upgrade [vX.Y.Z]
+#                Move the framework to a newer minor or major release: the newest one, or
+#                the tag given. Read its notes in MIGRATION.md first. Also the way to pin a
+#                framework that isn't on a release tag.
+#   --no-commit  Stage the framework bump instead of committing it.
+#   --no-backup  Skip the backup that is otherwise taken first (see dot-backup).
+#   --no-plugins Skip running the update hook of installed plugins.
+#   --strict     Exit 1 if a plugin failed to update (otherwise it is only reported).
+#
+# The framework is only ever moved to release tags (vX.Y.Z), never to a branch or a commit.
+# It also removes what a repo made from the old template leaves behind after a migration (see
+# clean_template_leftovers in lib/common.sh). When it moves, the managed block of your .gitignore is refreshed to match the new release,
+# and both are committed as "Update gityourshtuff to vX.Y.Z" (push it yourself). Shells
+# opened after that use the new release.
+#
+# Before anything changes, a backup labelled "before-update" is saved with dot-backup (to
+# ~/.dotfiles-backup); if it fails, nothing is updated. After updating, each enabled plugin
+# that is installed gets its `update` hook run; a failing plugin is reported and never stops
+# the update.
+set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+# Everything runs from main, which bash reads in full before running it: this script is part
+# of the framework it is about to check out.
+main() {
+UPGRADE=false
+TARGET=""
+COMMIT=true
+BACKUP=true
+PLUGINS=true
+STRICT=false
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --upgrade)
+            UPGRADE=true
+            case "${2:-}" in v[0-9]*) TARGET="$2"; shift ;; esac ;;
+        --no-commit) COMMIT=false ;;
+        --no-backup) BACKUP=false ;;
+        --no-plugins) PLUGINS=false ;;
+        --strict) STRICT=true ;;
+        --latest) error "--latest is gone: dot-update now takes the framework's patch releases by itself (see --help)"; exit 1 ;;
+        -h|--help) sed -n '2,29p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) error "unknown option: $1 (try --help)"; exit 1 ;;
+    esac
+    shift
+done
+if [ -n "$TARGET" ] && ! is_release_tag "$TARGET"; then
+    error "$TARGET isn't a release tag (vX.Y.Z); the framework only moves between releases"
+    exit 1
+fi
+
+command -v git >/dev/null || { error "git is required"; exit 1; }
+ROOT="$(repo_root)"
+cd "$ROOT"
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { error "$ROOT is not a git checkout"; exit 1; }
+
+# Your own files at repo-only paths (a ~/CLAUDE.md, say) aren't changes to the repo; on installs
+# made before the installer handled them, git reports them as edits until told otherwise.
+exposed="$(exposed_repo_only_paths | tr '\0' ' ')"
+hide_repo_only_files
+[ -z "$exposed" ] || info "Git now leaves your own files at repo-only paths alone: ${exposed% }"
+
+# Snapshot first, uncommitted edits included, so a bad update can be undone with dot-restore.
+if $BACKUP; then
+    backup_args=(--name before-update)
+    $PLUGINS || backup_args+=(--no-plugins)
+    "$(dirname "${BASH_SOURCE[0]}")/dot-backup" "${backup_args[@]}" \
+        || { error "backup failed; nothing was updated (skip it with --no-backup)"; exit 1; }
+fi
+
+if has_tracked_changes "$ROOT"; then
+    error "uncommitted changes in $ROOT; commit or stash them first"
+    exit 1
+fi
+
+# Pull by branch name: a bare-clone install has no upstream or fetch refspec configured.
+branch="$(git symbolic-ref --short -q HEAD || true)"
+[ -n "$branch" ] || { error "detached HEAD; check out a branch first"; exit 1; }
+if git remote get-url origin >/dev/null 2>&1; then
+    run_monitored "Pulling $branch" git pull --ff-only origin "$branch" || exit 1
+else
+    info "No origin remote yet (dot-init sets it), so nothing to pull"
+fi
+
+git submodule sync --recursive >/dev/null
+run_monitored "Syncing submodules" git submodule update --init --recursive || exit 1
+
+# A repo migrated from the old template on another machine leaves the old shtuff folder and
+# such behind here; clear them (only what is unmistakably the template's).
+clean_template_leftovers
+
+# --- the framework ------------------------------------------------------------------------
+FW="$FRAMEWORK_PATH"
+if [ ! -e "$FW/.git" ]; then
+    error "$ROOT/$FW is missing; this repo doesn't use gityourshtuff as a dependency yet (see MIGRATION.md: install.sh --migrate)"
+    exit 1
+fi
+run_monitored "Fetching gityourshtuff releases" git -C "$FW" fetch --quiet --tags origin || exit 1
+current="$(git -C "$FW" describe --tags --exact-match 2>/dev/null || true)"
+is_release_tag "$current" || current=""
+newest="$(latest_stable_tag "$FW")"
+[ -n "$newest" ] || { error "no gityourshtuff release tags found in $(git -C "$FW" remote get-url origin)"; exit 1; }
+if $UPGRADE; then
+    tag="${TARGET:-$newest}"
+    git -C "$FW" rev-parse -q --verify "refs/tags/$tag" >/dev/null || { error "no release $tag"; exit 1; }
+elif [ -z "$current" ]; then
+    error "the framework isn't on a release tag ($(git -C "$FW" rev-parse --short HEAD)); pin it with: dot-update --upgrade $newest"
+    exit 1
+else
+    series="${current#v}"; series="${series%.*}"
+    tag="$(latest_stable_tag "$FW" "$series")"
+    if [ "$newest" != "$tag" ]; then
+        warn "gityourshtuff $newest is out (a new feature or major version). Read MIGRATION.md in $GITYOURSHTUFF_HOME, then run: dot-update --upgrade"
+    fi
+fi
+
+moved=false
+if [ "$tag" = "$current" ]; then
+    info "gityourshtuff is at $tag"
+else
+    was="${current:-$(git -C "$FW" rev-parse --short HEAD)}"
+    git -C "$FW" -c advice.detachedHead=false checkout --quiet "$tag" || { error "could not check out $tag"; exit 1; }
+    run_monitored "Updating shtuff for $tag" git -C "$FW" submodule update --init --recursive || exit 1
+    git add -- "$FW"
+    info "gityourshtuff: $was -> $tag"
+    moved=true
+fi
+# The new release may allow new paths, or stop allowing old ones.
+if [ "$(sync_gitignore_block "$ROOT/.gitignore")" = changed ]; then
+    git add -- .gitignore
+    info "Refreshed the gityourshtuff block in .gitignore"
+    moved=true
+fi
+if $moved; then
+    if $COMMIT; then
+        git commit -q -m "Update gityourshtuff to $tag" -- "$FW" .gitignore
+        info "Committed \"Update gityourshtuff to $tag\" (run 'git push' to publish)"
+    else
+        info "Staged the update; commit it with: git commit -m 'Update gityourshtuff to $tag'"
+    fi
+fi
+# The once-a-day check's notice is out of date now.
+rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/gityourshtuff/available"
+
+if $PLUGINS; then
+    run_plugins update
+fi
+
+info "Done"
+if $STRICT && [ "$PLUGINS_FAILED" -gt 0 ]; then exit 1; fi
+}
+
+main "$@"
+exit $?

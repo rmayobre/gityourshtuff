@@ -21,7 +21,8 @@ git -C ~ push origin main
 On every other machine:
 
 ```sh
-dot-update                       # pull (fast-forward only), sync submodules, update plugins
+dot-update                       # pull (fast-forward only), sync submodules, take the
+                                 # framework's patch releases, update plugins
 ```
 
 Before pushing, run the `dotfiles:audit-secrets` skill's check on what is about to go out.
@@ -71,9 +72,26 @@ Keep one branch and make the difference explicit. Prefer, in this order:
 
 Avoid per-machine branches: they drift and need constant merging.
 
-## Submodules
+## The framework
 
-`dot-update` syncs the shtuff submodule to the commit the repo pins. If a machine shows
-the submodule as changed after an update, `git -C ~ submodule update --init` puts it back.
-Bumps happen on one machine (`dot-update --latest --commit`, then push) and reach the
-others with the next `dot-update`.
+gityourshtuff is the submodule at `~/.local/share/gityourshtuff`, pinned to a release tag
+(`vX.Y.Z`); it brings shtuff with it as its own submodule. `dot-update` syncs it to the
+commit the repo pins, then moves it to the newest patch release of the same `X.Y` and
+commits `Update gityourshtuff to vX.Y.Z` (with `--no-commit`, only stages it). Push that from
+the machine that made it; the others pick it up with their next `dot-update`. If two machines
+both bumped, the pull conflicts on `.local/share/gityourshtuff`: keep the newer tag
+(`git -C ~/.local/share/gityourshtuff checkout vX.Y.Z && git -C ~ add .local/share/gityourshtuff`).
+
+A newer minor or major release is only reported. Move to it with `dot-update --upgrade`
+(or `--upgrade vX.Y.Z`) after reading its notes in `~/.local/share/gityourshtuff/MIGRATION.md`.
+The framework never moves to a branch or a bare commit.
+
+New terminals check for a release at most once a day, in the background, and print one line
+when there is one, at most once a day. `GITYOURSHTUFF_UPDATE_CHECK=off` in
+`~/.config/shell/env.sh` turns that off. If a machine shows the submodule as changed after an
+update, `git -C ~ submodule update --init --recursive` puts it back.
+
+After a repo made from the old template is migrated (`install.sh --migrate` on one machine),
+each other machine needs `dot-update` twice: the old command pulls the change in, then the
+new one removes what the template left there (the old `~/.local/share/shtuff` folder, its git
+data, untouched template files, the sparse checkout that hid them).

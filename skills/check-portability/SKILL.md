@@ -10,11 +10,14 @@ BSD, not GNU. Which rules apply depends on the file:
 
 | File | Runs under | Rules |
 |------|-----------|-------|
-| `.profile`, `.zprofile`, `.config/shell/env.sh`, plugin `env.sh` | every login shell (sh, bash, zsh) | POSIX sh, fast, silent, no shtuff |
+| `.profile`, `.zprofile`, `.config/shell/env.sh`, plugin `env.sh`, the framework's `shell/env.sh` and `lib/check-update.sh` | every login shell (sh, bash, zsh) | POSIX sh, fast, silent, no shtuff |
 | `.bashrc`, `.bash_profile` | bash 3.2+ | bash 3.2, no shtuff at startup |
-| `.zshrc`, `.config/shell/aliases.sh`, `functions.sh` | bash and zsh | code both shells read the same way |
-| `install.sh` | bash 3.2, before the repo or shtuff exist | self-contained, bash 3.2 |
-| `~/.local/bin/dot-*`, plugin hooks | bash (shtuff loaded through `common.sh`) | bash 3.2-safe; shtuff picks its flavor |
+| `.zshrc`, `.config/shell/aliases.sh`, `functions.sh`, the framework's `shell/rc.sh`, `functions.sh`, `update-check.sh` | bash and zsh | code both shells read the same way |
+| `install.sh` (framework) | bash 3.2, before the repo or shtuff exist | self-contained, bash 3.2 |
+| `~/.local/bin/*`, the framework's `bin/dot-*`, plugin hooks | bash (shtuff loaded through `common.sh`) | bash 3.2-safe; shtuff picks its flavor |
+
+The user's files are in `~`; the framework's are in `~/.local/share/gityourshtuff` and are
+changed in the framework repo, not there.
 
 ## What to look for
 
@@ -46,7 +49,7 @@ and `status` and `path` are special variables.
 
 ```sh
 shellcheck --shell=sh ~/.profile ~/.config/shell/env.sh
-shellcheck --shell=bash ~/.bashrc ~/.local/bin/dot-* 
+shellcheck --shell=bash ~/.bashrc ~/.local/bin/*
 zsh -n ~/.zshrc
 bash -n FILE; sh -n FILE        # syntax only
 ```
